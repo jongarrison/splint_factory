@@ -547,7 +547,15 @@ export default function SystemStatusPage() {
     <div className="page-shell" data-testid="admin-page">
       <Header />
       <div className="container mx-auto p-6 max-w-7xl">
-        <h1 className="page-title mb-6">System Status</h1>
+        <div className="mb-6 flex flex-wrap items-baseline gap-x-4 gap-y-2">
+          <h1 className="page-title">System Status</h1>
+          <details className="text-sm">
+            <summary className="cursor-pointer text-link">Dev Tools</summary>
+            <Link href="/admin/design-input-browser" className="mt-2 block text-link">
+              Design Input Browser
+            </Link>
+          </details>
+        </div>
 
       {error && (
         <div className="alert-error mb-4" data-testid="alert-error">
