@@ -25,11 +25,6 @@ export interface BrowserRow {
   outcomes: Record<OutcomeKey, Outcome>;
 }
 
-export interface InputColumn {
-  name: string;
-  label: string;
-}
-
 type InputSchema = {
   properties?: Record<string, InputSchema>;
   items?: InputSchema;
@@ -115,11 +110,10 @@ function outcome(recorded: boolean, hasResult: boolean): Outcome {
 }
 
 export function buildBrowserData(design: DesignDefinition, jobs: Job[]) {
-  const columns = new Map<string, InputColumn>();
+  const columns = new Set<string>();
   for (const field of design.inputParameters) {
     if (field.InputType === 'Text' || !isInputName(field.InputName)) continue;
-    const label = field.InputDescription.replace(/^\d+\.\s*/, '').split(/\s+-\s+|:\s+/)[0];
-    columns.set(field.InputName, { name: field.InputName, label });
+    columns.add(field.InputName);
   }
 
   const rows: BrowserRow[] = jobs.map(job => {
@@ -142,9 +136,9 @@ export function buildBrowserData(design: DesignDefinition, jobs: Job[]) {
 
   const historicalNames = new Set(rows.flatMap(row => Object.keys(row.values)));
   for (const name of [...historicalNames].sort()) {
-    if (!columns.has(name)) columns.set(name, { name, label: name });
+    columns.add(name);
   }
-  return { columns: [...columns.values()], rows };
+  return { columns: [...columns], rows };
 }
 
 export type NumericBin = { min: number; max: number; inclusiveMax: boolean; count: number };

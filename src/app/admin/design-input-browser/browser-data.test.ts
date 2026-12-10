@@ -10,13 +10,13 @@ function job(objectId: string, inputParameters: string) {
   };
 }
 
-test('uses definition order, keeps historical scalars, and does not confuse zero with missing', () => {
+test('uses raw JSON keys in definition order, keeps historical scalars, and distinguishes zero from missing', () => {
   const design = getDesignBySlug('infinity-extend')!;
   const { columns, rows } = buildBrowserData(design, [
     job('a', '{"flexion_degrees":0,"old_width":42,"old_radius":31,"notes":"private"}'),
     job('b', '{bad json}'),
   ]);
-  assert.deepEqual(columns.map(column => column.name), [
+  assert.deepEqual(columns, [
     ...design.inputParameters.map(field => field.InputName), 'old_radius', 'old_width',
   ]);
   assert.deepEqual(rows[0].values, { flexion_degrees: 0, old_radius: 31, old_width: 42 });

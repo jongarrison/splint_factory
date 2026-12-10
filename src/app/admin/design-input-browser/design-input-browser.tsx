@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   distribution, filterByOutcomes, filterByRanges, outcomeLabels, outcomeStates,
-  type BrowserRow, type InputColumn, type NumericBin, type Outcome, type OutcomeKey,
+  type BrowserRow, type NumericBin, type Outcome, type OutcomeKey,
 } from './browser-data';
 
 const PAGE_SIZE = 50;
@@ -23,7 +23,7 @@ export default function DesignInputBrowser({
 }: {
   design: string;
   designs: { slug: string; name: string }[];
-  columns: InputColumn[];
+  columns: string[];
   rows: BrowserRow[];
 }) {
   const router = useRouter();
@@ -35,9 +35,9 @@ export default function DesignInputBrowser({
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   const outcomeRows = useMemo(() => filterByOutcomes(rows, outcomes), [rows, outcomes]);
-  const histograms = useMemo(() => columns.flatMap(column => {
-    const stats = distribution(outcomeRows, column.name);
-    return stats ? [{ column, ...stats }] : [];
+  const histograms = useMemo(() => columns.flatMap(name => {
+    const stats = distribution(outcomeRows, name);
+    return stats ? [{ name, ...stats }] : [];
   }), [columns, outcomeRows]);
   const matches = useMemo(() => filterByRanges(outcomeRows, ranges), [outcomeRows, ranges]);
   const hasStructured = rows.some(row => row.structured.length > 0 || row.unreadable);
@@ -129,16 +129,16 @@ export default function DesignInputBrowser({
             Changing an outcome filter clears the bin filters.
           </p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {histograms.map(({ column, median, bins, count }) => {
+            {histograms.map(({ name, median, bins, count }) => {
               const maxCount = Math.max(...bins.map(bin => bin.count));
-              const active = Object.hasOwn(ranges, column.name) ? ranges[column.name] : undefined;
+              const active = Object.hasOwn(ranges, name) ? ranges[name] : undefined;
               return (
-                <div key={column.name} className="card min-w-0 space-y-1 p-3 text-sm">
-                  <h2 className="font-medium" title={column.name}>{column.label}</h2>
+                <div key={name} className="card min-w-0 space-y-1 p-3 text-sm">
+                  <h2 className="break-words font-medium">{name}</h2>
                   <p className="text-xs text-secondary">Median: {numberFormat.format(median)} ({count} values)</p>
                   <div className="flex gap-px">
                     {bins.map(bin => {
-                      const label = `${column.label}: ${binLabel(bin)} (${bin.count} rows)`;
+                      const label = `${name}: ${binLabel(bin)} (${bin.count} rows)`;
                       return (
                         <button
                           key={bin.min}
@@ -148,7 +148,7 @@ export default function DesignInputBrowser({
                           aria-pressed={active === bin}
                           className="flex h-12 min-w-0 flex-1 items-end rounded-sm bg-[var(--surface-secondary)] outline-offset-2 enabled:cursor-pointer"
                           disabled={!bin.count}
-                          onClick={() => changeRange(column.name, bin)}
+                          onClick={() => changeRange(name, bin)}
                         >
                           <span
                             className={`w-full rounded-t-sm ${active === bin ? 'bg-[var(--accent-purple)]' : 'bg-[var(--accent-blue)]'}`}
@@ -159,7 +159,7 @@ export default function DesignInputBrowser({
                     })}
                   </div>
                   {active && (
-                    <button type="button" onClick={() => changeRange(column.name)} className="text-link text-xs">
+                    <button type="button" onClick={() => changeRange(name)} className="text-link text-xs">
                       Clear bin: {binLabel(active)}
                     </button>
                   )}
@@ -202,8 +202,8 @@ export default function DesignInputBrowser({
             <thead className="border-b border-[var(--border)]">
               <tr className="align-bottom">
                 <th scope="col" className="sticky left-0 z-10 min-w-28 bg-[var(--surface)] p-3 shadow-sm">Object ID</th>
-                {columns.map(column => (
-                  <th key={column.name} scope="col" className="min-w-28 p-3" title={column.name}>{column.label}</th>
+                {columns.map(name => (
+                  <th key={name} scope="col" className="min-w-28 p-3">{name}</th>
                 ))}
                 {hasStructured && <th scope="col" className="min-w-52 p-3">Structured inputs</th>}
                 {outcomeFields.map(key => <th key={key} scope="col" className="min-w-24 p-3">{outcomeLabels[key]}</th>)}
@@ -223,7 +223,7 @@ export default function DesignInputBrowser({
                       <code>{row.objectId}</code>
                     </label>
                   </th>
-                  {columns.map(({ name }) => (
+                  {columns.map(name => (
                     <td key={name} className="p-3 tabular-nums">
                       {!Object.hasOwn(row.values, name) ? '-' : String(row.values[name])}
                     </td>

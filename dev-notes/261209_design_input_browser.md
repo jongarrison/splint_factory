@@ -8,7 +8,7 @@ Add a compact **Dev Tools** disclosure next to the heading on [System Status](..
 
 ## Table and filters
 
-- Select one design type at the top, defaulting to Infinity Extend. Show one row per non-debug `objectId`, with the ID pinned on the left and one column per top-level scalar input. Use the design definition for field order and labels where available; append historical scalar keys in a stable order. Distinguish missing values from zero. Input sorting is out of scope.
+- Select one design type at the top, defaulting to Infinity Extend. Show one row per non-debug `objectId`, with the ID pinned on the left and one column per top-level scalar input. Use the design definition for field order and show raw JSON keys in column and histogram headings. Append historical scalar keys in a stable order. Distinguish missing values from zero. Input sorting is out of scope.
 - Add four separately filterable outcome columns: **Generation failure**, **Print failure**, **Design rejection**, and **Print rejection**. Generation failures come from the current job result and retained failure audit events. Print outcomes use explicit failure and rejection classifications across all attempts for an object ID. None recorded does not mean an issue never occurred, and an outcome can predate the current inputs after a refit.
 - Keep a wide table usable on phones with horizontal scrolling and the pinned ID. Return only object IDs, design inputs, and outcome summaries; omit patient or customer details and free-text notes.
 
