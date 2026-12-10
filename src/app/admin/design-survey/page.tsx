@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Header from '@/components/navigation/Header';
 import { getSurveyUser } from '@/lib/design-survey-access';
+import { GENERAL_FEEDBACK_LABEL } from '@/lib/design-survey';
 import { formatDate } from '@/lib/formatDate';
 import { prisma } from '@/lib/prisma';
 
@@ -52,7 +53,7 @@ export default async function SurveyResponsesPage({
                     </td>
                     <td className="p-3">{response.organization.name}</td>
                     <td className="p-3">{response.submittedBy.name || response.submittedBy.email}</td>
-                    <td className="p-3">{response.design.name}</td>
+                    <td className="p-3">{response.design?.name ?? GENERAL_FEEDBACK_LABEL}</td>
                     <td className="p-3">{response.isRead ? 'Read' : 'Unread'}</td>
                   </tr>
                 ))}

@@ -7,6 +7,8 @@ type Question = { id: string; prompt: string } & (
 export const OBJECT_ID_MAX_LENGTH = 64;
 export const ADMIN_NOTE_MAX_LENGTH = 4000;
 export const CURRENT_SURVEY_VERSION = 1;
+export const GENERAL_FEEDBACK_LABEL = 'No Design - General System Feedback';
+export const GENERAL_FEEDBACK_VALUE = '__general_feedback__';
 
 const versions: ReadonlyMap<number, readonly Question[]> = new Map([
   [1, [

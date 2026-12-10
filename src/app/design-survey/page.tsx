@@ -32,8 +32,6 @@ export default async function DesignSurveyPage({
         <p className="text-secondary">Help us improve splint fit, design, and print quality.</p>
         {!organizationId ? (
           <p className="card p-4">An organization account is required to submit feedback.</p>
-        ) : designs.length === 0 ? (
-          <p className="card p-4">Your organization has no available splint designs to review.</p>
         ) : job && !canPrefill ? (
           <div className="card p-4 space-y-2">
             <p>This job&apos;s design is not available for feedback.</p>

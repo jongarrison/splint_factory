@@ -155,7 +155,7 @@ model DesignSurveyResponse {
   submittedByUserId    String
   organizationId       String
   submissionKey        String       @db.Uuid
-  designId             String
+  designId             String?
   objectId             String?
   formVersion          Int
   answers              Json         @db.JsonB
@@ -167,7 +167,7 @@ model DesignSurveyResponse {
   lastReviewedAt       DateTime?
   submittedBy          User         @relation("SubmittedDesignSurveys", fields: [submittedByUserId], references: [id], onDelete: Restrict)
   organization         Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  design               Design       @relation(fields: [designId], references: [id], onDelete: Restrict)
+  design               Design?      @relation(fields: [designId], references: [id], onDelete: Restrict)
   lastReviewedBy       User?        @relation("ReviewedDesignSurveys", fields: [lastReviewedByUserId], references: [id], onDelete: Restrict)
   originatingJob       DesignJob?   @relation(fields: [originatingJobId], references: [id], onDelete: SetNull)
 

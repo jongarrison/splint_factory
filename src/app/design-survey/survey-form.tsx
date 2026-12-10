@@ -1,7 +1,7 @@
 'use client';
 
 import { startTransition, useActionState, useState } from 'react';
-import { CURRENT_SURVEY_VERSION, getSurveyQuestions, OBJECT_ID_MAX_LENGTH } from '@/lib/design-survey';
+import { CURRENT_SURVEY_VERSION, GENERAL_FEEDBACK_LABEL, GENERAL_FEEDBACK_VALUE, getSurveyQuestions, OBJECT_ID_MAX_LENGTH } from '@/lib/design-survey';
 import { submitDesignSurvey } from './actions';
 
 export default function SurveyForm({
@@ -15,7 +15,7 @@ export default function SurveyForm({
 }) {
   const [state, submit, pending] = useActionState(submitDesignSurvey.bind(null, originatingJobId), {});
   const [requestKey] = useState(submissionKey);
-  const [designId, setDesignId] = useState(initialDesignId);
+  const [designId, setDesignId] = useState(initialDesignId || GENERAL_FEEDBACK_VALUE);
   const [objectId, setObjectId] = useState(initialObjectId);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const questions = getSurveyQuestions(CURRENT_SURVEY_VERSION);
@@ -43,7 +43,7 @@ export default function SurveyForm({
         <label htmlFor="designId" className="block font-medium">Which splint design are you providing feedback on?</label>
         <select id="designId" name="designId" required className="input-field mt-1 w-full"
           value={designId} onChange={event => setDesignId(event.target.value)} {...errorProps('designId')}>
-          <option value="">Choose a splint design</option>
+          <option value={GENERAL_FEEDBACK_VALUE}>{GENERAL_FEEDBACK_LABEL}</option>
           {designs.map(design => <option key={design.id} value={design.id}>{design.name}</option>)}
         </select>
       </div>

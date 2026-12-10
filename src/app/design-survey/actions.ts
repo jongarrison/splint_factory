@@ -4,7 +4,7 @@ import { Prisma } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { getSurveyDesigns, getSurveyUser } from '@/lib/design-survey-access';
 import { FEEDBACK_INBOX_PATH } from '@/lib/feedback-inbox';
-import { OBJECT_ID_MAX_LENGTH, readSurveyAnswers } from '@/lib/design-survey';
+import { GENERAL_FEEDBACK_VALUE, OBJECT_ID_MAX_LENGTH, readSurveyAnswers } from '@/lib/design-survey';
 import { prisma } from '@/lib/prisma';
 
 export type SurveyState = { error?: string; field?: string; saved?: boolean };
@@ -12,7 +12,7 @@ export type SurveyState = { error?: string; field?: string; saved?: boolean };
 export async function submitDesignSurvey(jobId: string | null, _previous: SurveyState, data: FormData): Promise<SurveyState> {
   const submissionKey = data.get('submissionKey');
   const version = data.get('formVersion');
-  const designId = data.get('designId');
+  const rawDesignId = data.get('designId');
   const rawObjectId = data.get('objectId');
 
   try {
@@ -22,7 +22,10 @@ export async function submitDesignSurvey(jobId: string | null, _previous: Survey
     if (typeof submissionKey !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(submissionKey)) {
       return { error: 'This survey could not be identified. Reopen the survey and try again.' };
     }
-    if (typeof designId !== 'string' || !designId) return { error: 'Select a splint design.', field: 'designId' };
+    if (typeof rawDesignId !== 'string' || !rawDesignId) {
+      return { error: 'Select a splint design or general feedback.', field: 'designId' };
+    }
+    const designId = rawDesignId === GENERAL_FEEDBACK_VALUE ? null : rawDesignId;
     if (typeof rawObjectId !== 'string' || rawObjectId.trim().length > OBJECT_ID_MAX_LENGTH || rawObjectId.includes('\0')) {
       return { error: `Enter a valid Object ID of at most ${OBJECT_ID_MAX_LENGTH} characters.`, field: 'objectId' };
     }
@@ -53,9 +56,11 @@ export async function submitDesignSurvey(jobId: string | null, _previous: Survey
 
     const existing = await checkSaved();
     if (existing) return existing;
-    const designs = await getSurveyDesigns(organizationId);
-    if (!designs.some(design => design.id === designId)) {
-      return { error: 'That splint design is not available to your organization.', field: 'designId' };
+    if (designId !== null) {
+      const designs = await getSurveyDesigns(organizationId);
+      if (!designs.some(design => design.id === designId)) {
+        return { error: 'That splint design is not available to your organization.', field: 'designId' };
+      }
     }
     if (jobId !== null && (typeof jobId !== 'string' || !await prisma.designJob.findFirst({
       where: { id: jobId, owningOrganizationId: organizationId },

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Header from '@/components/navigation/Header';
 import { getSurveyUser } from '@/lib/design-survey-access';
-import { getSurveyQuestions } from '@/lib/design-survey';
+import { GENERAL_FEEDBACK_LABEL, getSurveyQuestions } from '@/lib/design-survey';
 import { formatDate } from '@/lib/formatDate';
 import { prisma } from '@/lib/prisma';
 import ReviewForm from './review-form';
@@ -37,7 +37,7 @@ export default async function SurveyResponsePage({ params }: { params: Promise<{
             {' on '}{formatDate(response.createdAt.toISOString())} (form version {response.formVersion})
           </p>
           <dl className="space-y-4">
-            <div><dt className="font-semibold">Splint design</dt><dd>{response.design.name}</dd></div>
+            <div><dt className="font-semibold">Splint design</dt><dd>{response.design?.name ?? GENERAL_FEEDBACK_LABEL}</dd></div>
             <div><dt className="font-semibold">Object ID</dt><dd>{response.objectId ?? 'Skipped'}</dd></div>
             {questions?.map(question => {
               const value = answers?.[question.id];
