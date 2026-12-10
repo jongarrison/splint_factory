@@ -45,6 +45,8 @@ model User {
   organizationId       String?
   role                 UserRole                  @default(MEMBER)
   siteAlertOptIn       Boolean                   @default(false)
+  feedbackEmailFrequency FeedbackEmailFrequency  @default(DAILY)
+  feedbackEmailChangedAt DateTime?
   invitedByUserId      String?
   invitationAcceptedAt DateTime?
   createdAt            DateTime                  @default(now())
@@ -71,6 +73,7 @@ model User {
   registrationAcknowledgments UserRegistrationAcknowledgment[]
   emailVerificationGraceExpiresAt DateTime?
   conferenceLoginTokens ConferenceLoginToken[]
+  feedbackDeliveries FeedbackReminderDelivery[]
 }
 
 model ConferenceLoginToken {
@@ -156,6 +159,7 @@ model DesignSurveyResponse {
   objectId             String?
   formVersion          Int
   answers              Json         @db.JsonB
+  originatingJobId    String?
   isRead               Boolean      @default(false)
   adminNote            String?
   lastReviewedByUserId String?
@@ -165,9 +169,49 @@ model DesignSurveyResponse {
   organization         Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   design               Design       @relation(fields: [designId], references: [id], onDelete: Restrict)
   lastReviewedBy       User?        @relation("ReviewedDesignSurveys", fields: [lastReviewedByUserId], references: [id], onDelete: Restrict)
+  originatingJob       DesignJob?   @relation(fields: [originatingJobId], references: [id], onDelete: SetNull)
 
   @@unique([submittedByUserId, submissionKey])
   @@index([createdAt, id])
+  @@index([originatingJobId])
+}
+
+enum FeedbackEmailFrequency {
+  WEEKLY
+  DAILY
+  EVERY_JOB
+  NEVER
+}
+
+enum FeedbackDeliveryStatus {
+  PENDING
+  SENT
+  CANCELLED
+  FAILED
+}
+
+model FeedbackReminderSchedule {
+  frequency     FeedbackEmailFrequency @id
+  nextWindowEnd DateTime
+}
+
+model FeedbackReminderDelivery {
+  id             String                 @id @default(cuid())
+  recipientId    String
+  frequency      FeedbackEmailFrequency
+  status         FeedbackDeliveryStatus @default(PENDING)
+  nextAttemptAt  DateTime
+  leaseUntil     DateTime?
+  firstAttemptAt DateTime?
+  attempts       Int                    @default(0)
+  recipientEmail String?
+  subject        String?
+  html           String?
+  recipient      User                   @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  jobs           DesignJob[]
+
+  @@index([status, nextAttemptAt])
+  @@index([recipientId])
 }
 
 model OrganizationDesign {
@@ -205,6 +249,10 @@ model DesignJob {
   revision              Int           @default(1)
   processStartedAt      DateTime?
   processCompletedAt    DateTime?
+  feedbackArchivedAt    DateTime?
+  feedbackAutoArchiveExempt Boolean   @default(false)
+  feedbackAnsweredAt    DateTime?
+  feedbackDeliveryId    String?
   isProcessSuccessful   Boolean       @default(false)
   isEnabled             Boolean       @default(true)
   isDebugRequest        Boolean       @default(false)
@@ -230,7 +278,12 @@ model DesignJob {
   design                Design        @relation("DesignJobs", fields: [designId], references: [id])
   printJobs             PrintJob[]
   auditEvents           AuditEvent[]
+  feedbackResponses     DesignSurveyResponse[]
+  feedbackDelivery      FeedbackReminderDelivery? @relation(fields: [feedbackDeliveryId], references: [id], onDelete: SetNull)
 
+  @@index([creatorId, owningOrganizationId, createdAt, id], map: "GeometryProcessingQueue_feedback_inbox_idx")
+  @@index([feedbackDeliveryId, createdAt, id], map: "GeometryProcessingQueue_feedback_discovery_idx")
+  @@index([feedbackArchivedAt, feedbackAnsweredAt, createdAt], map: "GeometryProcessingQueue_feedback_archive_idx")
   @@map("GeometryProcessingQueue")
 }
 

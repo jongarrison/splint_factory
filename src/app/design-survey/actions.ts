@@ -1,13 +1,15 @@
 'use server';
 
 import { Prisma } from '@prisma/client';
+import { revalidatePath } from 'next/cache';
 import { getSurveyDesigns, getSurveyUser } from '@/lib/design-survey-access';
+import { FEEDBACK_INBOX_PATH } from '@/lib/feedback-inbox';
 import { OBJECT_ID_MAX_LENGTH, readSurveyAnswers } from '@/lib/design-survey';
 import { prisma } from '@/lib/prisma';
 
 export type SurveyState = { error?: string; field?: string; saved?: boolean };
 
-export async function submitDesignSurvey(_previous: SurveyState, data: FormData): Promise<SurveyState> {
+export async function submitDesignSurvey(jobId: string | null, _previous: SurveyState, data: FormData): Promise<SurveyState> {
   const submissionKey = data.get('submissionKey');
   const version = data.get('formVersion');
   const designId = data.get('designId');
@@ -35,7 +37,7 @@ export async function submitDesignSurvey(_previous: SurveyState, data: FormData)
     async function checkSaved(): Promise<SurveyState | undefined> {
       const saved = await prisma.designSurveyResponse.findUnique({
         where,
-        select: { designId: true, objectId: true, formVersion: true, answers: true, organizationId: true },
+        select: { designId: true, objectId: true, formVersion: true, answers: true, organizationId: true, originatingJobId: true },
       });
       if (!saved) return;
       const previous = saved.answers;
@@ -43,7 +45,7 @@ export async function submitDesignSurvey(_previous: SurveyState, data: FormData)
         && Object.keys(previous).length === Object.keys(answers).length
         && Object.entries(answers).every(([key, value]) => previous[key] === value);
       if (sameAnswers && saved.organizationId === organizationId && saved.designId === designId
-        && saved.objectId === objectId && saved.formVersion === formVersion) {
+        && saved.objectId === objectId && saved.formVersion === formVersion && saved.originatingJobId === jobId) {
         return { saved: true };
       }
       return { error: 'A different response was already saved from this form. Open a new survey to send more feedback.' };
@@ -55,12 +57,28 @@ export async function submitDesignSurvey(_previous: SurveyState, data: FormData)
     if (!designs.some(design => design.id === designId)) {
       return { error: 'That splint design is not available to your organization.', field: 'designId' };
     }
+    if (jobId !== null && (typeof jobId !== 'string' || !await prisma.designJob.findFirst({
+      where: { id: jobId, owningOrganizationId: organizationId },
+      select: { id: true },
+    }))) return { error: 'The originating design job is not available.' };
 
     try {
-      await prisma.designSurveyResponse.create({
-        data: { submittedByUserId, organizationId, submissionKey, designId, objectId, formVersion, answers },
-        select: { id: true },
+      await prisma.$transaction(async tx => {
+        await tx.designSurveyResponse.create({
+          data: { submittedByUserId, organizationId, submissionKey, designId, objectId, formVersion, answers, originatingJobId: jobId },
+          select: { id: true },
+        });
+        if (jobId) {
+          await tx.designJob.updateMany({
+            where: {
+              id: jobId, creatorId: submittedByUserId, owningOrganizationId: organizationId,
+              feedbackAnsweredAt: null,
+            },
+            data: { feedbackAnsweredAt: new Date() },
+          });
+        }
       });
+      revalidatePath(FEEDBACK_INBOX_PATH);
       return { saved: true };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {

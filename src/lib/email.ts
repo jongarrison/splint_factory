@@ -21,6 +21,7 @@ interface SendEmailParams {
   html?: string;
   react?: ReactElement;
   replyTo?: string;
+  idempotencyKey?: string;
   auditContext?: {
     actorId?: string | null;
     targetUserId?: string | null;
@@ -28,7 +29,7 @@ interface SendEmailParams {
   };
 }
 
-export async function sendEmail({ to, subject, html, react, replyTo, auditContext }: SendEmailParams) {
+export async function sendEmail({ to, subject, html, react, replyTo, idempotencyKey, auditContext }: SendEmailParams) {
   const recipients = Array.isArray(to) ? to : [to];
   const resend = getResend();
 
@@ -58,7 +59,7 @@ export async function sendEmail({ to, subject, html, react, replyTo, auditContex
       subject,
       html: htmlContent,
       replyTo,
-    });
+    }, idempotencyKey ? { idempotencyKey } : undefined);
 
     if (error) {
       throw new Error(error.message);

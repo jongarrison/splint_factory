@@ -323,7 +323,7 @@ export default function TutorialPage() {
                   <QueueStep
                     number="5"
                     title="Finish and review"
-                    text="Remove the splint and any skirt or brim material. Use Review Print in the queue to record print and design quality. To share feedback on fit or design, open Splint Design Survey from the User menu or the design job."
+                    text="Remove the splint and any skirt or brim material. Use Review Print in the queue to record print and design quality. Share fit or design feedback from the Splint Feedback Inbox in the User menu or from the design job."
                   />
                 </ol>
               </div>

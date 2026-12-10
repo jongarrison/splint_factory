@@ -5,14 +5,15 @@ import { CURRENT_SURVEY_VERSION, getSurveyQuestions, OBJECT_ID_MAX_LENGTH } from
 import { submitDesignSurvey } from './actions';
 
 export default function SurveyForm({
-  designs, submissionKey, initialDesignId, initialObjectId,
+  designs, submissionKey, initialDesignId, initialObjectId, originatingJobId,
 }: {
   designs: { id: string; name: string }[];
   submissionKey: string;
   initialDesignId: string;
   initialObjectId: string;
+  originatingJobId: string | null;
 }) {
-  const [state, submit, pending] = useActionState(submitDesignSurvey, {});
+  const [state, submit, pending] = useActionState(submitDesignSurvey.bind(null, originatingJobId), {});
   const [requestKey] = useState(submissionKey);
   const [designId, setDesignId] = useState(initialDesignId);
   const [objectId, setObjectId] = useState(initialObjectId);

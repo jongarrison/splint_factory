@@ -378,11 +378,11 @@ export default function Header({ variant = 'browser', hideMaintenanceBanner = fa
                         </Link>
                         {session.user?.organizationId && (
                           <Link
-                            href="/design-survey"
+                            href="/feedback-inbox"
                             onClick={() => setShowUserDropdown(false)}
                             className="block px-4 py-2 text-sm text-secondary hover:bg-[var(--surface)] hover:text-[var(--text-primary)]"
                           >
-                            Splint Design Survey
+                            Splint Feedback Inbox
                           </Link>
                         )}
                         <Link

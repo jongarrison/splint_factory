@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/navigation/Header';
 import { getSurveyDesigns, getSurveyUser } from '@/lib/design-survey-access';
+import { FEEDBACK_INBOX_PATH } from '@/lib/feedback-inbox';
 import { prisma } from '@/lib/prisma';
 import SurveyForm from './survey-form';
 
@@ -27,6 +28,7 @@ export default async function DesignSurveyPage({
       <Header />
       <main className="page-content max-w-2xl space-y-4">
         <h1 className="page-title">Splint Design Survey</h1>
+        <Link href={FEEDBACK_INBOX_PATH} className="text-link">Back to Splint Feedback Inbox</Link>
         <p className="text-secondary">Help us improve splint fit, design, and print quality.</p>
         {!organizationId ? (
           <p className="card p-4">An organization account is required to submit feedback.</p>
@@ -44,6 +46,7 @@ export default async function DesignSurveyPage({
             submissionKey={randomUUID()}
             initialDesignId={job?.designId ?? ''}
             initialObjectId={job?.objectId ?? ''}
+            originatingJobId={job?.id ?? null}
           />
         )}
       </main>

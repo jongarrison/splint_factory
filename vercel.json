@@ -8,6 +8,10 @@
     {
       "path": "/api/cron/print-auto-archive",
       "schedule": "0 */6 * * *"
+    },
+    {
+      "path": "/api/cron/feedback-reminders",
+      "schedule": "0 * * * *"
     }
   ]
 }

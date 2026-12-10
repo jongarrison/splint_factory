@@ -7,7 +7,7 @@ export async function getSurveyUser() {
   if (!session?.user?.id) return null;
   return prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, organizationId: true, role: true, name: true, email: true },
+    select: { id: true, organizationId: true, role: true, name: true, email: true, feedbackEmailFrequency: true },
   });
 }
 
