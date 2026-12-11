@@ -5,6 +5,17 @@
   "type": "object",
   "required": ["id", "name", "algorithmName", "isActive", "inputParameters"],
   "additionalProperties": false,
+  "definitions": {
+    "checkboxCondition": {
+      "type": "object",
+      "required": ["field", "checked"],
+      "additionalProperties": false,
+      "properties": {
+        "field": { "type": "string" },
+        "checked": { "type": "boolean" }
+      }
+    }
+  },
   "properties": {
     "$schema": {
       "type": "string"
@@ -61,6 +72,25 @@
             "type": "string",
             "enum": ["Float", "Integer", "Text", "Boolean"],
             "description": "Data type for this parameter."
+          },
+          "ui": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "visibleWhen": { "$ref": "#/definitions/checkboxCondition" },
+              "enabledWhen": { "$ref": "#/definitions/checkboxCondition" },
+              "alternateLabel": {
+                "type": "object",
+                "required": ["when", "text"],
+                "additionalProperties": false,
+                "properties": {
+                  "when": { "$ref": "#/definitions/checkboxCondition" },
+                  "text": { "type": "string", "maxLength": 250 }
+                }
+              },
+              "uiOnly": { "type": "boolean", "description": "Omit this control from submitted parameters." },
+              "restoreCheckedFrom": { "type": "string", "description": "Restore a UI-only checkbox as checked when this input key exists in a saved job." }
+            }
           },
           "NumberMin": {
             "type": "number",

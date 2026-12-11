@@ -6,6 +6,7 @@ import cylinderDef from './cylinder/definition.json';
 import infinityExtendDef from './infinity-extend/definition.json';
 import infinityExtendContractureDef from './infinity-extend-contracture/definition.json';
 import infinityFlexDef from './infinity-flex/definition.json';
+import infinityFlex2Def from './infinity-flex-2/definition.json';
 import infinitySplint251004Def from './infinity-splint-251004/definition.json';
 import staxSplintDef from './stax-splint/definition.json';
 import buddyRingsDuoDef from './buddy-rings-duo/definition.json';
@@ -21,6 +22,7 @@ const designEntries: Array<{ slug: string; definition: DesignDefinition }> = [
   { slug: 'infinity-extend', definition: infinityExtendDef as DesignDefinition },
   { slug: 'infinity-extend-contracture', definition: infinityExtendContractureDef as DesignDefinition },
   { slug: 'infinity-flex', definition: infinityFlexDef as DesignDefinition },
+  { slug: 'infinity-flex-2', definition: infinityFlex2Def as DesignDefinition },
   { slug: 'infinity-splint-251004', definition: infinitySplint251004Def as DesignDefinition },
   { slug: 'stax-splint', definition: staxSplintDef as DesignDefinition },
   { slug: 'buddy-rings-duo', definition: buddyRingsDuoDef as DesignDefinition },

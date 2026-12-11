@@ -11,6 +11,7 @@ import { useFormValidation, fieldErrorClass, type FieldErrors } from '@/lib/form
 import { getDesignHintsFn } from '@/designs/hints-registry';
 import { getDesignCustomForm } from '@/designs/custom-form-registry';
 import type { DesignHint } from '@/designs/types';
+import type { InputParameter } from '@/types/design-input-parameter';
 import { trackEvent } from '@/lib/analytics';
 
 interface Design {
@@ -23,14 +24,8 @@ interface Design {
   hasClinicalGuide: boolean;
 }
 
-interface InputParameter {
-  InputName: string;
-  InputDescription: string;
-  InputType: 'Float' | 'Integer' | 'Text' | 'Boolean';
-  NumberMin?: number;
-  NumberMax?: number;
-  TextMinLen?: number;
-  TextMaxLen?: number;
+function matchesCheckbox(rule: { field: string; checked: boolean } | undefined, values: Record<string, unknown>) {
+  return !rule || (values[rule.field] === true) === rule.checked;
 }
 
 function CreateGeometryJobPage() {
@@ -46,6 +41,12 @@ function CreateGeometryJobPage() {
   const [selectedDesign, setSelectedDesign] = useState<Design | null>(null);
   const [parameterSchema, setParameterSchema] = useState<InputParameter[]>([]);
   const [parameterValues, setParameterValues] = useState<Record<string, any>>({});
+  const isActive = (param: InputParameter, values = parameterValues) =>
+    matchesCheckbox(param.ui?.visibleWhen, values) && matchesCheckbox(param.ui?.enabledWhen, values);
+  const getLabel = (param: InputParameter) => {
+    const alternate = param.ui?.alternateLabel;
+    return alternate && matchesCheckbox(alternate.when, parameterValues) ? alternate.text : param.InputDescription;
+  };
   const [jobLabel, setJobLabel] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -122,6 +123,12 @@ function CreateGeometryJobPage() {
         
         // Parse and set parameter values from template
         const templateParams = JSON.parse(templateJob.inputParameters);
+        for (const param of design.inputParameters) {
+          const source = param.ui?.restoreCheckedFrom;
+          if (param.InputType === 'Boolean' && param.ui?.uiOnly && source) {
+            templateParams[param.InputName] = Object.hasOwn(templateParams, source);
+          }
+        }
         setParameterValues(templateParams);
         if (refitId) setJobLabel(templateJob.jobLabel || '');
       }
@@ -184,6 +191,12 @@ function CreateGeometryJobPage() {
   // Clear only the edited field's error so other invalid fields stay highlighted.
   const handleParameterChange = (paramName: string, value: any) => {
     validation.clearError(paramName);
+    if (typeof value === 'boolean') {
+      const nextValues = { ...parameterValues, [paramName]: value };
+      for (const param of parameterSchema) {
+        if (isActive(param) && !isActive(param, nextValues)) validation.clearError(param.InputName);
+      }
+    }
     setParameterValues(prev => ({
       ...prev,
       [paramName]: value
@@ -196,8 +209,9 @@ function CreateGeometryJobPage() {
   const collectParameterErrors = (): FieldErrors => {
     const errors: FieldErrors = {};
     for (const param of parameterSchema) {
+      if (!isActive(param) || param.ui?.uiOnly) continue;
       const value = parameterValues[param.InputName];
-      const label = param.InputDescription || param.InputName;
+      const label = getLabel(param) || param.InputName;
 
       if (param.InputType === 'Boolean') continue; // false is a valid value
 
@@ -271,6 +285,13 @@ function CreateGeometryJobPage() {
     let responseStatus = 0;
     
     try {
+      const submittedValues = !customForm && parameterSchema.some(param => param.ui)
+        ? Object.fromEntries(parameterSchema.filter(param => isActive(param) && !param.ui?.uiOnly).map(param => {
+            const value = parameterValues[param.InputName];
+            return [param.InputName, param.InputType === 'Boolean' ? value === true
+              : param.InputType === 'Text' ? value : Number(value)];
+          }))
+        : parameterValues;
       const response = await fetch(refitId ? `/api/design-jobs/${refitId}/refit` : '/api/design-jobs', {
         method: refitId ? 'PATCH' : 'POST',
         headers: {
@@ -279,7 +300,7 @@ function CreateGeometryJobPage() {
         body: JSON.stringify({
           designId: selectedDesign.id,
           inputParameters: JSON.stringify(
-            disableInfinityFlexSlit ? { ...parameterValues, include_slit: false } : parameterValues
+            disableInfinityFlexSlit ? { ...submittedValues, include_slit: false } : submittedValues
           ),
           jobLabel: jobLabel.trim() || null,
         }),
@@ -479,14 +500,17 @@ function CreateGeometryJobPage() {
                 <div className="grid grid-cols-1 gap-4">
                   {parameterSchema.map((param) => {
                     if (disableInfinityFlexSlit && param.InputName === 'include_slit') return null;
+                    if (!matchesCheckbox(param.ui?.visibleWhen, parameterValues)) return null;
 
                     const fieldError = validation.errors[param.InputName];
                     const errClass = fieldErrorClass(fieldError);
+                    const inactive = !isActive(param);
+                    const label = getLabel(param);
                     return (
                     <div key={param.InputName}>
                       {param.InputType !== 'Boolean' && (
                         <label htmlFor={param.InputName} className="block text-sm font-medium text-secondary">
-                          {param.InputDescription} *
+                          {label}{!inactive && ' *'}
                         </label>
                       )}
                       {param.InputType === 'Float' ? (
@@ -496,6 +520,7 @@ function CreateGeometryJobPage() {
                           min={param.NumberMin}
                           max={param.NumberMax}
                           id={param.InputName}
+                          disabled={inactive}
                           value={parameterValues[param.InputName] ?? ''}
                           onChange={(e) => handleParameterChange(param.InputName, e.target.value)}
                           onWheel={(e) => e.currentTarget.blur()}
@@ -519,6 +544,7 @@ function CreateGeometryJobPage() {
                           min={param.NumberMin}
                           max={param.NumberMax}
                           id={param.InputName}
+                          disabled={inactive}
                           value={parameterValues[param.InputName] ?? ''}
                           onChange={(e) => handleParameterChange(param.InputName, e.target.value)}
                           onWheel={(e) => e.currentTarget.blur()}
@@ -540,16 +566,18 @@ function CreateGeometryJobPage() {
                           <input
                             type="checkbox"
                             id={param.InputName}
+                            disabled={inactive}
                             checked={!!parameterValues[param.InputName]}
                             onChange={(e) => handleParameterChange(param.InputName, e.target.checked)}
                             className="h-5 w-5 rounded border-[var(--border)] accent-[var(--accent-blue)]"
                           />
-                          <span className="text-sm text-secondary">{param.InputDescription}</span>
+                          <span className="text-sm text-secondary">{label}</span>
                         </label>
                       ) : (
                         <input
                           type="text"
                           id={param.InputName}
+                          disabled={inactive}
                           value={parameterValues[param.InputName] || ''}
                           onChange={(e) => handleParameterChange(param.InputName, e.target.value)}
                           className={`mt-1 input-field ${errClass}`}

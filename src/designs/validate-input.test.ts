@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import Ajv from 'ajv';
+import designDefinitionSchema from './design-definition.schema.json';
+import infinityFlex2Definition from './infinity-flex-2/definition.json';
 import infinityFlexDefinition from './infinity-flex/definition.json';
 import relativeMotionDefinition from './relative-motion/definition.json';
 import type { DesignDefinition } from './types';
@@ -95,4 +98,29 @@ test('rejects unexpected parameters for flat definitions', () => {
     }),
     /Unexpected parameter: unexpected/,
   );
+});
+
+test('accepts checkbox rules in a design definition', () => {
+  const validate = new Ajv({ strict: false }).compile(designDefinitionSchema);
+  assert.equal(validate(infinityFlex2Definition), true, JSON.stringify(validate.errors));
+});
+
+test('Flex2 accepts a midpoint span or full lengths and rejects mixed, partial, legacy, or UI-only inputs', () => {
+  const design = infinityFlex2Definition as DesignDefinition;
+  const base = {
+    root_circumference_mm: 60,
+    mid_circumference_mm: 60,
+    tip_circumference_mm: 55,
+    flexion_degrees: 10,
+    show_dip_directions: true,
+  };
+  const single = { ...base, inter_phalanx_distance_mm: 40 };
+  const split = { ...base, proximal_phalanx_length_mm: 36, distal_phalanx_length_mm: 44 };
+  validateDesignInput(design, single);
+  validateDesignInput(design, split);
+  validateDesignInput(design, { ...split, include_slit: true });
+  assert.throws(() => validateDesignInput(design, { ...split, inter_phalanx_distance_mm: 40 }), /oneOf/);
+  assert.throws(() => validateDesignInput(design, { ...base, proximal_phalanx_length_mm: 36 }), /oneOf/);
+  assert.throws(() => validateDesignInput(design, { ...base, proximal_inter_phalanx_distance_mm: 18, distal_inter_phalanx_distance_mm: 22 }), /unexpected parameter/);
+  assert.throws(() => validateDesignInput(design, { ...split, split_inter_phalanx_distance: true }), /unexpected parameter/);
 });

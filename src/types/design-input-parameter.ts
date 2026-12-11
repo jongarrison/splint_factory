@@ -5,6 +5,19 @@
 
 export type InputType = 'Float' | 'Integer' | 'Text' | 'Boolean';
 
+interface CheckboxCondition {
+  field: string;
+  checked: boolean;
+}
+
+export interface InputFieldUI {
+  visibleWhen?: CheckboxCondition;
+  enabledWhen?: CheckboxCondition;
+  alternateLabel?: { when: CheckboxCondition; text: string };
+  uiOnly?: boolean;
+  restoreCheckedFrom?: string;
+}
+
 export interface BaseInputParameter {
   /**
    * Name of the geometry parameter. Only letters (a-z, A-Z), numbers (0-9), and underscores (_) allowed.
@@ -23,6 +36,7 @@ export interface BaseInputParameter {
    * Data type for this parameter
    */
   InputType: InputType;
+  ui?: InputFieldUI;
 }
 
 export interface TextInputParameter extends BaseInputParameter {
