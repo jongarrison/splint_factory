@@ -1,12 +1,26 @@
 import assert from 'node:assert/strict';
+import { existsSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import Ajv from 'ajv';
 import designDefinitionSchema from './design-definition.schema.json';
+import infinityExtend2Definition from './infinity-extend-2/definition.json';
+import infinityExtendContracture2Definition from './infinity-extend-contracture-2/definition.json';
 import infinityFlex2Definition from './infinity-flex-2/definition.json';
 import infinityFlexDefinition from './infinity-flex/definition.json';
 import relativeMotionDefinition from './relative-motion/definition.json';
+import { getAllDesigns, getDesignBySlug } from './registry';
 import type { DesignDefinition } from './types';
 import { validateDesignInput } from './validate-input';
+
+test('the runtime catalog includes every design definition directory', () => {
+  const directory = new URL('./', import.meta.url);
+  const expected = readdirSync(directory, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && existsSync(new URL(`${entry.name}/definition.json`, directory)))
+    .map(entry => entry.name)
+    .sort();
+  assert.deepEqual(getAllDesigns().map(design => design.slug).sort(), expected);
+  assert.deepEqual(getDesignBySlug('infinity-extend-2')?.inputSchema, infinityExtend2Definition.inputSchema);
+});
 
 const relativeMotionInput = {
   relative_motion_data: {
@@ -123,4 +137,43 @@ test('Flex2 accepts a midpoint span or full lengths and rejects mixed, partial, 
   assert.throws(() => validateDesignInput(design, { ...base, proximal_phalanx_length_mm: 36 }), /oneOf/);
   assert.throws(() => validateDesignInput(design, { ...base, proximal_inter_phalanx_distance_mm: 18, distal_inter_phalanx_distance_mm: 22 }), /unexpected parameter/);
   assert.throws(() => validateDesignInput(design, { ...split, split_inter_phalanx_distance: true }), /unexpected parameter/);
+});
+
+test('Extend 2 and Contracture 2 accept full lengths or a legacy midpoint span', () => {
+  const validate = new Ajv({ strict: false }).compile(designDefinitionSchema);
+  const measurements = {
+    root_circumference_mm: 60,
+    mid_circumference_mm: 60,
+    tip_circumference_mm: 55,
+  };
+  const lengths = { proximal_phalanx_length_mm: 36, distal_phalanx_length_mm: 44 };
+  const legacy = { inter_phalanx_distance_mm: 40 };
+  const standardInput = { ...measurements, flexion_degrees: 10 };
+  const contractureInput = {
+    ...measurements,
+    contracture_flexion_start: 30,
+    contracture_flexion_end: 10,
+    contracture_flexion_count: 3,
+  };
+  const standard = infinityExtend2Definition as DesignDefinition;
+  const contracture = infinityExtendContracture2Definition as DesignDefinition;
+
+  assert.notEqual(standard.id, contracture.id);
+  for (const design of [standard, contracture]) {
+    assert.equal(validate(design), true, JSON.stringify(validate.errors));
+    assert.equal(design.algorithmName, 'InfinityExtend2');
+    assert.equal(design.generatorVersion, '2');
+  }
+  for (const [design, input] of [[standard, standardInput], [contracture, contractureInput]] as const) {
+    validateDesignInput(design, { ...input, ...legacy });
+    validateDesignInput(design, { ...input, ...lengths, show_dip_directions: true });
+    assert.throws(() => validateDesignInput(design, { ...input, ...lengths, ...legacy }), /oneOf/);
+    assert.throws(() => validateDesignInput(design, { ...input, proximal_phalanx_length_mm: 36 }), /oneOf/);
+  }
+  assert.throws(() => validateDesignInput(standard, { ...contractureInput, ...lengths }), /flexion_degrees/);
+  assert.throws(() => validateDesignInput(contracture, { ...standardInput, ...lengths }), /contracture_flexion_start/);
+  assert.throws(
+    () => validateDesignInput(contracture, { ...contractureInput, ...lengths, contracture_flexion_count: 2.5 }),
+    /contracture_flexion_count must be integer/,
+  );
 });

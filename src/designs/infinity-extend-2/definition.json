@@ -1,0 +1,42 @@
+{
+  "$schema": "../design-definition.schema.json",
+  "id": "infinity-extend-2",
+  "name": "Infinity Extend 2",
+  "algorithmName": "InfinityExtend2",
+  "generatorVersion": "2",
+  "shortDescription": "Used to prevent flexion of the PIP joint.",
+  "isActive": true,
+  "inputParameters": [
+    { "InputName": "show_dip_directions", "InputDescription": "Show DIP Instructions", "InputType": "Boolean" },
+    { "InputName": "root_circumference_mm", "InputDescription": "1. P1 circumference (mm) at the midpoint of the proximal phalanx.", "InputType": "Float", "NumberMin": 25, "NumberMax": 120,
+      "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "1. P2 circumference (mm) at the midpoint of the middle phalanx." } } },
+    { "InputName": "mid_circumference_mm", "InputDescription": "2. PIP circumference (mm)", "InputType": "Float", "NumberMin": 25, "NumberMax": 120,
+      "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "2. DIP circumference (mm)" } } },
+    { "InputName": "tip_circumference_mm", "InputDescription": "3. P2 circumference (mm) at the midpoint of the middle phalanx.", "InputType": "Float", "NumberMin": 25, "NumberMax": 120,
+      "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "3. P3 circumference (mm) at the midpoint of the distal phalanx." } } },
+    { "InputName": "proximal_phalanx_length_mm", "InputDescription": "4. Full P1 length (mm)", "InputType": "Float", "NumberMin": 0.01,
+      "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "4. Full P2 length (mm)" } } },
+    { "InputName": "distal_phalanx_length_mm", "InputDescription": "5. Full P2 length (mm)", "InputType": "Float", "NumberMin": 0.01,
+      "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "5. Full P3 length (mm)" } } },
+    { "InputName": "flexion_degrees", "InputDescription": "6. Angle (degrees) of desired flexion from a straight position.", "InputType": "Float", "NumberMin": -45, "NumberMax": 45 }
+  ],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["root_circumference_mm", "mid_circumference_mm", "tip_circumference_mm", "flexion_degrees"],
+    "properties": {
+      "show_dip_directions": { "type": "boolean" },
+      "root_circumference_mm": { "type": "number", "minimum": 25, "maximum": 120 },
+      "mid_circumference_mm": { "type": "number", "minimum": 25, "maximum": 120 },
+      "tip_circumference_mm": { "type": "number", "minimum": 25, "maximum": 120 },
+      "inter_phalanx_distance_mm": { "type": "number", "minimum": 25, "maximum": 70 },
+      "proximal_phalanx_length_mm": { "type": "number", "minimum": 0.01 },
+      "distal_phalanx_length_mm": { "type": "number", "minimum": 0.01 },
+      "flexion_degrees": { "type": "number", "minimum": -45, "maximum": 45 }
+    },
+    "oneOf": [
+      { "required": ["inter_phalanx_distance_mm"], "not": { "anyOf": [{ "required": ["proximal_phalanx_length_mm"] }, { "required": ["distal_phalanx_length_mm"] }] } },
+      { "required": ["proximal_phalanx_length_mm", "distal_phalanx_length_mm"], "not": { "required": ["inter_phalanx_distance_mm"] } }
+    ]
+  }
+}

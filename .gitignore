@@ -44,6 +44,7 @@ next-env.d.ts
 
 # prisma
 /src/generated/prisma
+/src/designs/catalog.generated.json
 
 # database
 /prisma/dev.db
