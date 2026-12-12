@@ -30,7 +30,24 @@ export interface PrinterErrorCatalogEntry {
   videoUrl?: string;
 }
 
+const AMS_SLOT_1_FEED_CODES = ['0700-2000-0002-0012', '0700-2000-0002-0003'];
+
+export const AMS_SLOT_1_FEED: PrinterErrorCatalogEntry = {
+  id: 'ams-slot-1-feed',
+  hmsCodes: AMS_SLOT_1_FEED_CODES,
+  title: 'Check the filament in slot 1',
+  explanation: "The AMS filament feeding system couldn't pull filament from the spool in slot 1.",
+  immediateSteps: [
+    "Find the loose end of the filament. If it's not in the feeder, check the feed hole for a broken piece.",
+    'Push and hold the gray plastic tab toward the back of the unit while feeding about 3 inches of filament into the hole.',
+    'Release the tab and make sure the feeder pulls the filament in.',
+    'Restart the printer before retrying. Mark the print as failed in Splint Queue. When the queue confirms the printer has stopped and prompts you to restart, turn it off with its power switch. Wait for the display and fans to stop, then turn it back on. Wait for Ready for printing before trying again.',
+  ],
+  articlePath: '/support/printer-errors/ams-slot-1-feed',
+};
+
 const CATALOG: PrinterErrorCatalogEntry[] = [
+  AMS_SLOT_1_FEED,
   {
     id: 'heatbed-homing',
     hmsCodes: ['0300-0D00-0002-0001'],
@@ -131,7 +148,24 @@ const AMBIGUOUS_STOP: PrinterErrorCatalogEntry = {
 export function resolvePrinterError(alert: PrinterAlert): PrinterErrorCatalogEntry {
   if (alert.kind === 'filename_mismatch') return FILENAME_MISMATCH;
   if (alert.kind === 'ambiguous_stop') return AMBIGUOUS_STOP;
-  if (alert.kind === 'print_failed') return PRINT_FAILED;
+  if (alert.kind === 'print_failed') {
+    const evidence = alert.raw.evidence;
+    const intervals = evidence && typeof evidence === 'object' && 'intervals' in evidence
+      ? evidence.intervals
+      : null;
+    const hms = intervals && typeof intervals === 'object' && 'hms' in intervals
+      ? intervals.hms
+      : null;
+    const printJobId = alert.printJobId;
+    if (printJobId && Array.isArray(hms) && hms.some((interval: unknown) =>
+      interval && typeof interval === 'object' &&
+      'printJobId' in interval && interval.printJobId === printJobId &&
+      'code' in interval && typeof interval.code === 'string' && AMS_SLOT_1_FEED_CODES.includes(interval.code)
+    )) {
+      return AMS_SLOT_1_FEED;
+    }
+    return PRINT_FAILED;
+  }
   if (alert.kind === 'print_error') return GENERIC_PRINT_ERROR;
 
   const catalogId = typeof alert.raw.catalogId === 'string' ? alert.raw.catalogId : null;
@@ -142,6 +176,18 @@ export function resolvePrinterError(alert: PrinterAlert): PrinterErrorCatalogEnt
 
   const code = typeof alert.raw.code === 'string' ? alert.raw.code : null;
   return CATALOG.find((entry) => code && entry.hmsCodes?.includes(code)) || GENERIC_HMS;
+}
+
+export function selectPrinterAlert(alerts: readonly PrinterAlert[]): PrinterAlert | null {
+  const first = alerts[0];
+  if (first?.kind === 'print_error' && first.blocking) {
+    // A generic printer-level error can arrive alongside the job's failure alert.
+    return alerts.find((alert) => alert.blocking && alert.printJobId &&
+      (!first.printJobId || first.printJobId === alert.printJobId) &&
+      resolvePrinterError(alert) === AMS_SLOT_1_FEED
+    ) ?? first;
+  }
+  return first ?? null;
 }
 
 export function getPrinterErrorCatalog(): readonly PrinterErrorCatalogEntry[] {

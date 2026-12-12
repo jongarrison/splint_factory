@@ -1,3 +1,5 @@
+import { AMS_SLOT_1_FEED } from './printer-error-catalog';
+
 export interface PrinterErrorArticle {
   slug: string;
   title: string;
@@ -12,6 +14,17 @@ export interface PrinterErrorArticle {
 }
 
 const ARTICLES: Record<string, PrinterErrorArticle> = {
+  [AMS_SLOT_1_FEED.id]: {
+    slug: AMS_SLOT_1_FEED.id,
+    title: AMS_SLOT_1_FEED.title,
+    summary: AMS_SLOT_1_FEED.explanation,
+    steps: AMS_SLOT_1_FEED.immediateSteps,
+    inspect: [
+      'The spool can turn freely.',
+      'The feeder pulls in the filament after you release the gray tab.',
+    ],
+    supportNote: "If the feeder still won't pull in the filament, don't force it. Contact support before trying another print.",
+  },
   'power-cycle': {
     slug: 'power-cycle',
     title: 'Safely Restart the Printer',

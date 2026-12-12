@@ -5,6 +5,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import {
   PrinterAlert,
   resolvePrinterError,
+  selectPrinterAlert,
 } from '@/lib/printer-error-catalog';
 
 interface PrinterAlertEvent {
@@ -373,7 +374,7 @@ export default function PrinterErrorModalListener() {
     };
   }, [auditRetry, printerRecovery.auditEvents]);
 
-  const visibleAlert = alerts[0] || null;
+  const visibleAlert = selectPrinterAlert(alerts);
 
   useEffect(() => {
     setRecoveryState({ pending: false });
