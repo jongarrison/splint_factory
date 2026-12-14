@@ -77,6 +77,7 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
+              "collapsedGroup": { "type": "string", "minLength": 1, "description": "Title of a collapsed section at the end of the form. Fields with the same title are grouped together." },
               "visibleWhen": { "$ref": "#/definitions/checkboxCondition" },
               "enabledWhen": { "$ref": "#/definitions/checkboxCondition" },
               "alternateLabel": {
@@ -95,6 +96,10 @@
           "NumberMin": {
             "type": "number",
             "description": "Minimum value (Float/Integer only)."
+          },
+          "NumberDefault": {
+            "type": "number",
+            "description": "Initial value for a numeric field when no saved value exists."
           },
           "NumberMax": {
             "type": "number",

@@ -16,8 +16,10 @@
       "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "3. P3 circumference (mm) at the midpoint of the distal phalanx." } } },
     { "InputName": "proximal_phalanx_length_mm", "InputDescription": "4. Full P1 length (mm)", "InputType": "Float", "NumberMin": 0.01,
       "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "4. Full P2 length (mm)" } } },
+    { "InputName": "joint_to_root_band_middle_mm", "InputDescription": "Distance from joint center to middle of proximal side band", "InputType": "Float", "NumberMin": 0.01 },
     { "InputName": "distal_phalanx_length_mm", "InputDescription": "5. Full P2 length (mm)", "InputType": "Float", "NumberMin": 0.01,
       "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "5. Full P3 length (mm)" } } },
+    { "InputName": "joint_to_tip_band_middle_mm", "InputDescription": "Distance from joint center to middle of distal side band", "InputType": "Float", "NumberMin": 0.01 },
     { "InputName": "contracture_flexion_start", "InputDescription": "6a. Contracture flexion sequence start angle (degrees) from a straight position.", "InputType": "Float", "NumberMin": -15, "NumberMax": 45 },
     { "InputName": "contracture_flexion_end", "InputDescription": "6b. Contracture flexion sequence end angle (degrees) from a straight position.", "InputType": "Float", "NumberMin": -15, "NumberMax": 45 },
     { "InputName": "contracture_flexion_count", "InputDescription": "Contracture flexion sequence count. This will be the number of splints printed.", "InputType": "Integer", "NumberMin": 2, "NumberMax": 5 }
@@ -34,6 +36,8 @@
       "inter_phalanx_distance_mm": { "type": "number", "minimum": 25, "maximum": 70 },
       "proximal_phalanx_length_mm": { "type": "number", "minimum": 0.01 },
       "distal_phalanx_length_mm": { "type": "number", "minimum": 0.01 },
+      "joint_to_root_band_middle_mm": { "type": "number", "minimum": 0.01 },
+      "joint_to_tip_band_middle_mm": { "type": "number", "minimum": 0.01 },
       "contracture_flexion_start": { "type": "number", "minimum": -15, "maximum": 45 },
       "contracture_flexion_end": { "type": "number", "minimum": -15, "maximum": 45 },
       "contracture_flexion_count": { "type": "integer", "minimum": 2, "maximum": 5 }

@@ -167,10 +167,33 @@ test('Extend 2 and Contracture 2 accept full lengths or a legacy midpoint span',
   for (const [design, input] of [[standard, standardInput], [contracture, contractureInput]] as const) {
     validateDesignInput(design, { ...input, ...legacy });
     validateDesignInput(design, { ...input, ...lengths, show_dip_directions: true });
+    validateDesignInput(design, { ...input, ...lengths,
+      joint_to_root_band_middle_mm: 14.4, joint_to_tip_band_middle_mm: 22 });
+    assert.throws(() => validateDesignInput(design, { ...input, ...lengths,
+      joint_to_root_band_middle_mm: 0 }), /joint_to_root_band_middle_mm/);
+    validateDesignInput(design, { ...input, ...lengths,
+      joint_to_root_band_middle_mm: 32.39, joint_to_tip_band_middle_mm: 39.59 });
+    assert.throws(() => validateDesignInput(design, { ...input, ...lengths,
+      joint_to_root_band_middle_mm: 32.4 }), /Proximal band position must be less than 90%/);
+    assert.throws(() => validateDesignInput(design, { ...input, ...lengths,
+      joint_to_tip_band_middle_mm: 40 }), /Distal band position must be less than 90%/);
     assert.throws(() => validateDesignInput(design, { ...input, ...lengths, ...legacy }), /oneOf/);
     assert.throws(() => validateDesignInput(design, { ...input, proximal_phalanx_length_mm: 36 }), /oneOf/);
   }
   assert.throws(() => validateDesignInput(standard, { ...contractureInput, ...lengths }), /flexion_degrees/);
+  for (const [field, minimum, maximum] of [
+    ['wall_thickness_augmentation_mm', -0.25, 1],
+    ['proximal_band_width_augmentation_mm', -2, 3],
+    ['distal_band_width_augmentation_mm', -2, 3],
+  ] as const) {
+    validateDesignInput(standard, { ...standardInput, ...lengths, [field]: minimum });
+    validateDesignInput(standard, { ...standardInput, ...lengths, [field]: maximum });
+    for (const value of [minimum - 0.01, maximum + 0.01]) {
+      assert.throws(() => validateDesignInput(standard, { ...standardInput, ...lengths, [field]: value }), new RegExp(field));
+    }
+    assert.throws(() => validateDesignInput(contracture, { ...contractureInput, ...lengths, [field]: 0 }),
+      new RegExp(`unexpected parameter ${field}`));
+  }
   assert.throws(() => validateDesignInput(contracture, { ...standardInput, ...lengths }), /contracture_flexion_start/);
   assert.throws(
     () => validateDesignInput(contracture, { ...contractureInput, ...lengths, contracture_flexion_count: 2.5 }),

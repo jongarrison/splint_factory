@@ -7,7 +7,7 @@ import type { FieldErrors } from '@/lib/formValidation';
 
 interface ValidationSummaryProps {
   errors: FieldErrors;
-  summaryRef: React.RefObject<HTMLDivElement | null>;
+  summaryRef?: React.RefObject<HTMLDivElement | null>;
   message?: string;
   testId?: string;
 }
@@ -22,7 +22,7 @@ export default function ValidationSummary({
   // Always render the wrapper so the ref is stable for scroll targeting,
   // but hide visually when there are no errors.
   if (count === 0) {
-    return <div ref={summaryRef} aria-hidden="true" />;
+    return summaryRef ? <div ref={summaryRef} aria-hidden="true" /> : null;
   }
   return (
     <div

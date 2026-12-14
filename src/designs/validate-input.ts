@@ -1,5 +1,6 @@
 import Ajv, { type ErrorObject, type ValidateFunction } from 'ajv';
 import type { DesignDefinition } from './types';
+import { getExtendBandPositionErrors, hasAdjustableBandPositions } from './extend-band-positions';
 
 const ajv = new Ajv({ allErrors: true, strict: false });
 const nestedValidators = new Map<string, ValidateFunction>();
@@ -81,5 +82,9 @@ export function validateDesignInput(design: DesignDefinition, inputData: unknown
 
   if (!validate(inputData)) {
     throw new Error((validate.errors ?? []).map(formatSchemaError).join('; '));
+  }
+  if (hasAdjustableBandPositions(design.id)) {
+    const errors = Object.values(getExtendBandPositionErrors(inputData as Record<string, unknown>));
+    if (errors.length) throw new Error(errors.join(' '));
   }
 }

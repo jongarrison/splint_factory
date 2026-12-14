@@ -11,6 +11,7 @@ interface CheckboxCondition {
 }
 
 export interface InputFieldUI {
+  collapsedGroup?: string;
   visibleWhen?: CheckboxCondition;
   enabledWhen?: CheckboxCondition;
   alternateLabel?: { when: CheckboxCondition; text: string };
@@ -57,6 +58,7 @@ export interface TextInputParameter extends BaseInputParameter {
 
 export interface NumericInputParameter extends BaseInputParameter {
   InputType: 'Float' | 'Integer';
+  NumberDefault?: number;
   
   /**
    * Minimum value for Integer or Float type parameters

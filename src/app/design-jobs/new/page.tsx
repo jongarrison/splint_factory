@@ -10,6 +10,7 @@ import ValidationSummary from '@/components/forms/ValidationSummary';
 import { useFormValidation, fieldErrorClass, type FieldErrors } from '@/lib/formValidation';
 import { getDesignHintsFn } from '@/designs/hints-registry';
 import { getDesignCustomForm } from '@/designs/custom-form-registry';
+import { extendBandDefaults, getExtendBandPositionErrors, hasAdjustableBandPositions } from '@/designs/extend-band-positions';
 import type { DesignHint } from '@/designs/types';
 import type { InputParameter } from '@/types/design-input-parameter';
 import { trackEvent } from '@/lib/analytics';
@@ -40,7 +41,22 @@ function CreateGeometryJobPage() {
   const [geometries, setGeometries] = useState<Design[]>([]);
   const [selectedDesign, setSelectedDesign] = useState<Design | null>(null);
   const [parameterSchema, setParameterSchema] = useState<InputParameter[]>([]);
-  const [parameterValues, setParameterValues] = useState<Record<string, any>>({});
+  const [draftValues, setParameterValues] = useState<Record<string, any>>({});
+  const bandDefaults: Record<string, { source: string; fraction: number }> =
+    hasAdjustableBandPositions(selectedDesign?.slug) ? extendBandDefaults : {};
+  const parameterValues = { ...draftValues };
+  for (const param of parameterSchema) {
+    if ((param.InputType === 'Float' || param.InputType === 'Integer') &&
+        param.NumberDefault !== undefined && parameterValues[param.InputName] === undefined) {
+      parameterValues[param.InputName] = param.NumberDefault;
+    }
+  }
+  for (const [field, { source, fraction }] of Object.entries(bandDefaults)) {
+    const length = Number(draftValues[source]);
+    if (draftValues[field] === undefined && Number.isFinite(length) && length > 0) {
+      parameterValues[field] = Number((length * (selectedDesign?.slug === 'infinity-flex-2' ? 0.5 : fraction)).toPrecision(12));
+    }
+  }
   const isActive = (param: InputParameter, values = parameterValues) =>
     matchesCheckbox(param.ui?.visibleWhen, values) && matchesCheckbox(param.ui?.enabledWhen, values);
   const getLabel = (param: InputParameter) => {
@@ -179,6 +195,8 @@ function CreateGeometryJobPage() {
       // Initialize parameter values as empty (no defaults)
       const initialValues: Record<string, any> = {};
       schema.forEach(param => {
+        if (Object.hasOwn(extendBandDefaults, param.InputName) ||
+          ((param.InputType === 'Float' || param.InputType === 'Integer') && param.NumberDefault !== undefined)) return;
         initialValues[param.InputName] = param.InputType === 'Boolean' ? false : '';
         });
         setParameterValues(initialValues);
@@ -246,6 +264,9 @@ function CreateGeometryJobPage() {
           continue;
         }
       }
+    }
+    if (hasAdjustableBandPositions(selectedDesign?.slug)) {
+      return { ...getExtendBandPositionErrors(parameterValues), ...errors };
     }
     return errors;
   };
@@ -498,16 +519,30 @@ function CreateGeometryJobPage() {
                   Design Parameters for {selectedDesign.name}
                 </h3>
                 <div className="grid grid-cols-1 gap-4">
-                  {parameterSchema.map((param) => {
+                  {(() => {
+                    const groups = new Map<string, InputParameter[]>();
+                    const ungrouped: InputParameter[] = [];
+                    for (const param of parameterSchema) {
+                      if (!matchesCheckbox(param.ui?.visibleWhen, parameterValues)) continue;
+                      const group = param.ui?.collapsedGroup;
+                      if (!group) {
+                        ungrouped.push(param);
+                      } else {
+                        const fields = groups.get(group);
+                        if (fields) fields.push(param);
+                        else groups.set(group, [param]);
+                      }
+                    }
+                    const renderParameter = (param: InputParameter) => {
                     if (disableInfinityFlexSlit && param.InputName === 'include_slit') return null;
-                    if (!matchesCheckbox(param.ui?.visibleWhen, parameterValues)) return null;
 
                     const fieldError = validation.errors[param.InputName];
                     const errClass = fieldErrorClass(fieldError);
                     const inactive = !isActive(param);
                     const label = getLabel(param);
+                    const hasBandDefault = Object.hasOwn(bandDefaults, param.InputName);
                     return (
-                    <div key={param.InputName}>
+                    <div key={param.InputName} className={hasBandDefault && !param.ui?.collapsedGroup ? 'ps-3' : undefined}>
                       {param.InputType !== 'Boolean' && (
                         <label htmlFor={param.InputName} className="block text-sm font-medium text-secondary">
                           {label}{!inactive && ' *'}
@@ -527,7 +562,8 @@ function CreateGeometryJobPage() {
                           onBlur={(e) => {
                             const val = e.target.value;
                             const numVal = parseFloat(val);
-                            if (val !== '' && !isNaN(numVal)) {
+                            if (val !== '' && !isNaN(numVal) &&
+                                (!hasBandDefault || draftValues[param.InputName] !== undefined)) {
                               handleParameterChange(param.InputName, numVal);
                             }
                             if (selectedDesign) {
@@ -584,6 +620,12 @@ function CreateGeometryJobPage() {
                           aria-invalid={!!fieldError}
                         />
                       )}
+                      {hasBandDefault && draftValues[param.InputName] !== undefined && (
+                        <button type="button" className="mt-1 text-sm text-secondary underline"
+                          onClick={() => handleParameterChange(param.InputName, undefined)}>
+                          Reset to calculated value
+                        </button>
+                      )}
                       {fieldError && (
                         <p className="mt-1 text-xs text-[var(--accent-red)]" data-testid={`field-error-${param.InputName}`}>
                           {fieldError}
@@ -599,7 +641,7 @@ function CreateGeometryJobPage() {
                       {(param.InputType === 'Float' || param.InputType === 'Integer') && (
                         <p className="mt-1 text-xs text-muted">
                           {param.NumberMin !== undefined && param.NumberMax !== undefined
-                            ? `Range: ${param.NumberMin} - ${param.NumberMax}`
+                            ? `Range: ${param.NumberMin} to ${param.NumberMax}`
                             : param.NumberMin !== undefined
                             ? `Minimum: ${param.NumberMin}`
                             : param.NumberMax !== undefined
@@ -620,11 +662,28 @@ function CreateGeometryJobPage() {
                       )}
                     </div>
                     );
-                  })}
+                    };
+                    return <>
+                      {ungrouped.map(renderParameter)}
+                      {Array.from(groups, ([title, fields]) => (
+                        <details key={`${selectedDesign.id}:${title}`}
+                          open={fields.some(param => !!validation.errors[param.InputName]) || undefined}
+                          className="border-t border-[var(--border)] pt-3">
+                          <summary className="cursor-pointer text-sm font-medium text-secondary">{title}</summary>
+                          <div className="mt-3 grid grid-cols-1 gap-4">{fields.map(renderParameter)}</div>
+                        </details>
+                      ))}
+                    </>;
+                  })()}
                 </div>
               </div>
             )}
 
+            <ValidationSummary
+              errors={validation.errors}
+              message="Please fix the highlighted fields above."
+              testId="new-design-job-validation-error-bottom"
+            />
             <div className="flex justify-end gap-4 pt-4 border-t border-[var(--border)]">
               <Link
                 href={refitId ? `/design-jobs/${refitId}` : '/design-menu'}

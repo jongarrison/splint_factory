@@ -18,7 +18,17 @@
       "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "4. Full P2 length (mm)" } } },
     { "InputName": "distal_phalanx_length_mm", "InputDescription": "5. Full P2 length (mm)", "InputType": "Float", "NumberMin": 0.01,
       "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "5. Full P3 length (mm)" } } },
-    { "InputName": "flexion_degrees", "InputDescription": "6. Angle (degrees) of desired flexion from a straight position.", "InputType": "Float", "NumberMin": -45, "NumberMax": 45 }
+    { "InputName": "flexion_degrees", "InputDescription": "6. Angle (degrees) of desired flexion from a straight position.", "InputType": "Float", "NumberMin": -45, "NumberMax": 45 },
+    { "InputName": "joint_to_root_band_middle_mm", "InputDescription": "Proximal Side Band Position: Distance from joint center to middle of proximal side band", "InputType": "Float", "NumberMin": 0.01,
+      "ui": { "collapsedGroup": "Additional Adjustments" } },
+    { "InputName": "joint_to_tip_band_middle_mm", "InputDescription": "Distal Side Band Position: Distance from joint center to middle of distal side band", "InputType": "Float", "NumberMin": 0.01,
+      "ui": { "collapsedGroup": "Additional Adjustments" } },
+    { "InputName": "wall_thickness_augmentation_mm", "InputDescription": "Wall thickness adjustment (mm)", "InputType": "Float", "NumberMin": -0.25, "NumberMax": 1, "NumberDefault": 0,
+      "ui": { "collapsedGroup": "Additional Adjustments" } },
+    { "InputName": "proximal_band_width_augmentation_mm", "InputDescription": "Proximal band width adjustment (mm)", "InputType": "Float", "NumberMin": -2, "NumberMax": 3, "NumberDefault": 0,
+      "ui": { "collapsedGroup": "Additional Adjustments" } },
+    { "InputName": "distal_band_width_augmentation_mm", "InputDescription": "Distal band width adjustment (mm)", "InputType": "Float", "NumberMin": -2, "NumberMax": 3, "NumberDefault": 0,
+      "ui": { "collapsedGroup": "Additional Adjustments" } }
   ],
   "inputSchema": {
     "type": "object",
@@ -32,6 +42,11 @@
       "inter_phalanx_distance_mm": { "type": "number", "minimum": 25, "maximum": 70 },
       "proximal_phalanx_length_mm": { "type": "number", "minimum": 0.01 },
       "distal_phalanx_length_mm": { "type": "number", "minimum": 0.01 },
+      "joint_to_root_band_middle_mm": { "type": "number", "minimum": 0.01 },
+      "joint_to_tip_band_middle_mm": { "type": "number", "minimum": 0.01 },
+      "wall_thickness_augmentation_mm": { "type": "number", "minimum": -0.25, "maximum": 1 },
+      "proximal_band_width_augmentation_mm": { "type": "number", "minimum": -2, "maximum": 3 },
+      "distal_band_width_augmentation_mm": { "type": "number", "minimum": -2, "maximum": 3 },
       "flexion_degrees": { "type": "number", "minimum": -45, "maximum": 45 }
     },
     "oneOf": [
