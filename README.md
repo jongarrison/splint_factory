@@ -87,30 +87,27 @@ splint_factory/
 
 3. **Set up environment variables**:
    
-   The project includes `.env` and `.env.local` files with example configurations. For development, the default settings should work:
-   
+   Set the local database and auth configuration in `.env.local`:
+
    ```bash
-   # .env (Prisma configuration)
-   DATABASE_URL="file:./dev.db"
-   
-   # .env.local (NextAuth configuration)
+   DATABASE_URL="postgresql://postgres:dev_password@localhost:5432/splint_dev"
+   DIRECT_URL="postgresql://postgres:dev_password@localhost:5432/splint_dev"
    NEXTAUTH_SECRET="your-secret-key-here"
    NEXTAUTH_URL="http://localhost:3000"
    ```
 
-4. **Initialize the database**:
+4. **Start the local PostgreSQL container**:
    ```bash
-   # Run database migrations
-   npx prisma migrate dev --name init
-   
-   # Generate Prisma client
-   npx prisma generate
+   npm run db:start
    ```
 
 5. **Start the development server**:
    ```bash
    npm run dev
    ```
+   Startup loads the Next.js development environment, applies pending checked-in migrations, regenerates Prisma Client, then syncs design definitions and generates the runtime catalog. It stops before starting Next.js unless both URLs point to `splint_dev` on the same loopback host and port, or if preparation fails. Startup never resets the database.
+
+   To add a design, create `src/designs/<slug>/definition.json`. Dev startup and the production build discover and validate these files, upsert the database records, and generate the app's catalog from the same definitions. No separate registration is needed. To regenerate just the catalog without connecting to the database, run `node scripts/sync-designs.js --catalog-only`.
 
 6. **Open your browser**:
    Navigate to [http://localhost:3000](http://localhost:3000)
@@ -155,7 +152,8 @@ The project includes VS Code tasks and GitHub Copilot instructions:
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `DATABASE_URL` | Prisma database connection | `file:./dev.db` |
+| `DATABASE_URL` | Prisma database connection | Local PostgreSQL `splint_dev` for development |
+| `DIRECT_URL` | Direct PostgreSQL connection for migrations | Same local database, host, and port as `DATABASE_URL` for development |
 | `NEXTAUTH_SECRET` | NextAuth.js secret key | Generate a secure string |
 | `NEXTAUTH_URL` | Application URL | `http://localhost:3000` |
 | `CRON_SECRET` | Bearer token used to authenticate Vercel Cron requests | Required in production |
@@ -299,8 +297,8 @@ This project is open source and available under the [MIT License](LICENSE).
 - Ensure all environment variables are set
 
 **Database Issues**:
-- Delete `prisma/dev.db` and run `npx prisma migrate dev`
-- Check that `DATABASE_URL` is correctly set
+- Check that the local PostgreSQL container is running and both `DATABASE_URL` and `DIRECT_URL` point to `splint_dev`.
+- Check the startup error before retrying. Dev startup does not reset or roll back migrations.
 
 **Authentication Issues**:
 - Verify `NEXTAUTH_SECRET` is set
