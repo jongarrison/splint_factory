@@ -3,6 +3,7 @@ import test from 'node:test';
 import { resolveMeasurementGuide } from './measurement-guides';
 import flex2 from './infinity-flex-2/definition.json';
 import extend2 from './infinity-extend-2/definition.json';
+import contracture2 from './infinity-extend-contracture-2/definition.json';
 
 test('switches the guide for the same Infinity field from P1 to P2 for DIP instructions', () => {
   const pip = { id: 'p1-mid-circumference', alt: 'Tape around the middle of P1.' };
@@ -50,5 +51,28 @@ test('Extend 2 reuses the Flex 2 measuring technique in both modes', () => {
       assert.ok(expected, field);
       assert.equal(resolveMeasurementGuide(extend2.measurementGuides[field], values)?.id, expected.id, field);
     }
+  }
+});
+
+test('all three Infinity designs use the same band guides in both joint modes', () => {
+  for (const { measurementGuides: guides } of [flex2, extend2, contracture2]) {
+    for (const [choices, pip, dip] of [
+      [guides.joint_to_root_band_middle_mm, 'pip-proximal-band-position', 'dip-proximal-band-position'],
+      [guides.joint_to_tip_band_middle_mm, 'pip-distal-band-position', 'dip-distal-band-position'],
+    ] as const) {
+      assert.equal(resolveMeasurementGuide(choices, {})?.id, pip);
+      assert.equal(resolveMeasurementGuide(choices, { show_dip_directions: true })?.id, dip);
+    }
+  }
+});
+
+test('Contracture 2 switches both sequence angles with the joint mode', () => {
+  const guides = contracture2.measurementGuides;
+  for (const [choices, pip, dip] of [
+    [guides.contracture_flexion_start, 'pip-flexion-angle', 'dip-flexion-angle'],
+    [guides.contracture_flexion_end, 'pip-flexion-angle', 'dip-flexion-angle'],
+  ] as const) {
+    assert.equal(resolveMeasurementGuide(choices, {})?.id, pip);
+    assert.equal(resolveMeasurementGuide(choices, { show_dip_directions: true })?.id, dip);
   }
 });

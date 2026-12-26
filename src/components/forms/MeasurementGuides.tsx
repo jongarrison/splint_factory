@@ -14,6 +14,15 @@ interface GuideState {
 
 const GuideContext = createContext<GuideState | null>(null);
 
+function TapeMeasureIcon() {
+  return (
+    /* Pictogrammers Material Design Icons: tape-measure (Apache-2.0). */
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
+      <path d="M9,5A7,7 0 0,1 16,12H17V15H16V19H9A7,7 0 0,1 2,12A7,7 0 0,1 9,5M9,8A4,4 0 0,0 5,12A4,4 0 0,0 9,16A4,4 0 0,0 13,12A4,4 0 0,0 9,8M17,17H22V19L22,21H20V19H17V17Z" />
+    </svg>
+  );
+}
+
 export function MeasurementGuideProvider({ guides, values, fields, children }: {
   guides?: MeasurementGuides;
   values: Record<string, unknown>;
@@ -25,8 +34,6 @@ export function MeasurementGuideProvider({ guides, values, fields, children }: {
   const hasGuides = guides && (fields ?? Object.keys(guides))
     .some(field => resolveMeasurementGuide(guides[field], values));
 
-  const anyOpen = allOpen || Object.values(overrides).some(Boolean);
-
   return (
     <GuideContext.Provider value={guides ? {
       guides,
@@ -37,18 +44,11 @@ export function MeasurementGuideProvider({ guides, values, fields, children }: {
     } : null}>
       {hasGuides && (
         <div className="flex flex-wrap gap-x-4">
-          {(!allOpen || Object.values(overrides).includes(false)) && (
-            <button type="button" className="min-h-11 text-sm font-medium text-link underline"
-              onClick={() => { setOverrides({}); setAllOpen(true); }}>
-              Show all measurement guides
-            </button>
-          )}
-          {anyOpen && (
-            <button type="button" className="min-h-11 text-sm font-medium text-link underline"
-              onClick={() => { setOverrides({}); setAllOpen(false); }}>
-              Hide all measurement guides
-            </button>
-          )}
+          <button type="button" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-link underline"
+            onClick={() => { setOverrides({}); setAllOpen(previous => !previous); }}>
+            <TapeMeasureIcon />
+            {allOpen ? 'Hide all measurement guides' : 'Show all measurement guides'}
+          </button>
         </div>
       )}
       {children(allOpen)}
@@ -72,31 +72,28 @@ export function FieldMeasurementGuide({ field, label, instance = field, heading,
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        {heading}
-        <button type="button"
-          className={`ms-auto inline-flex size-11 shrink-0 items-center justify-center rounded-md text-link hover:bg-[var(--surface-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${open ? 'bg-[var(--surface-secondary)]' : ''}`}
-          aria-expanded={open} aria-controls={panelId}
-          aria-label={`${action}: ${label}`} title={action}
-          onClick={() => state.toggle(instance, !open)}>
-          {/* Pictogrammers Material Design Icons: tape-measure (Apache-2.0). */}
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M9,5A7,7 0 0,1 16,12H17V15H16V19H9A7,7 0 0,1 2,12A7,7 0 0,1 9,5M9,8A4,4 0 0,0 5,12A4,4 0 0,0 9,16A4,4 0 0,0 13,12A4,4 0 0,0 9,8M17,17H22V19L22,21H20V19H17V17Z" />
-          </svg>
-        </button>
-      </div>
+      {heading}
       {children}
-      <div id={panelId} hidden={!open}>
-        {open && (
-          <Image
-            src={`/designs/measurement-guides/${guide.id}.webp`}
-            alt={guide.alt}
-            width={800}
-            height={600}
-            className="h-auto w-full max-w-xl rounded-lg"
-            unoptimized
-          />
-        )}
+      <div>
+        <button type="button"
+          className={`inline-flex size-11 items-center justify-center rounded-md text-link hover:bg-[var(--surface-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${open ? 'bg-[var(--surface-secondary)]' : ''}`}
+          aria-expanded={open} aria-controls={panelId}
+          aria-label={`${action}: ${label}`}
+          onClick={() => state.toggle(instance, !open)}>
+          <TapeMeasureIcon />
+        </button>
+        <div id={panelId} hidden={!open} className="border-s-2 border-[var(--border)] ps-3">
+          {open && (
+            <Image
+              src={`/designs/measurement-guides/${guide.id}.webp`}
+              alt={guide.alt}
+              width={800}
+              height={600}
+              className="h-auto w-full max-w-xl rounded-lg"
+              unoptimized
+            />
+          )}
+        </div>
       </div>
     </>
   );

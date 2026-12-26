@@ -67,6 +67,14 @@
         "when": { "field": "show_dip_directions", "checked": true }
       }
     ],
+    "joint_to_root_band_middle_mm": [
+      { "id": "pip-proximal-band-position", "alt": "Straight distance from the PIP joint center to the center of the band on P1.", "when": { "field": "show_dip_directions", "checked": false } },
+      { "id": "dip-proximal-band-position", "alt": "Straight distance from the DIP joint center to the center of the band on P2.", "when": { "field": "show_dip_directions", "checked": true } }
+    ],
+    "joint_to_tip_band_middle_mm": [
+      { "id": "pip-distal-band-position", "alt": "Straight distance from the PIP joint center to the center of the band on P2.", "when": { "field": "show_dip_directions", "checked": false } },
+      { "id": "dip-distal-band-position", "alt": "Straight distance from the DIP joint center to the center of the band on P3.", "when": { "field": "show_dip_directions", "checked": true } }
+    ],
     "flexion_degrees": [
       {
         "id": "pip-flexion-angle",

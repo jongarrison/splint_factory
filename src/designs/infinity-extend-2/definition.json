@@ -51,6 +51,14 @@
       { "id": "p2-length", "alt": "Straight measurement from the PIP joint center to the DIP joint center.", "when": { "field": "show_dip_directions", "checked": false } },
       { "id": "p3-length", "alt": "Straight measurement from the DIP joint center to the fingertip.", "when": { "field": "show_dip_directions", "checked": true } }
     ],
+    "joint_to_root_band_middle_mm": [
+      { "id": "pip-proximal-band-position", "alt": "Straight distance from the PIP joint center to the center of the band on P1.", "when": { "field": "show_dip_directions", "checked": false } },
+      { "id": "dip-proximal-band-position", "alt": "Straight distance from the DIP joint center to the center of the band on P2.", "when": { "field": "show_dip_directions", "checked": true } }
+    ],
+    "joint_to_tip_band_middle_mm": [
+      { "id": "pip-distal-band-position", "alt": "Straight distance from the PIP joint center to the center of the band on P2.", "when": { "field": "show_dip_directions", "checked": false } },
+      { "id": "dip-distal-band-position", "alt": "Straight distance from the DIP joint center to the center of the band on P3.", "when": { "field": "show_dip_directions", "checked": true } }
+    ],
     "flexion_degrees": [
       { "id": "pip-flexion-angle", "alt": "Positive PIP flexion measured from a dashed straight continuation of P1 to the centerline of P2.", "when": { "field": "show_dip_directions", "checked": false } },
       { "id": "dip-flexion-angle", "alt": "Positive DIP flexion measured from a dashed straight continuation of P2 to the centerline of P3.", "when": { "field": "show_dip_directions", "checked": true } }

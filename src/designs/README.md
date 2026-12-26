@@ -106,8 +106,9 @@ other modes.
 Each ID refers to a shared 800 x 600 WebP in `public/designs/measurement-guides/`.
 The generic form uses the parameter's `InputName`. A custom form can render
 `FieldMeasurementGuide` next to its input, using the mapped key and field
-label. For repeated inputs, also pass a unique `instance` per row. Do not
-register a guide until its image is ready to publish.
+label. The tape-measure toggle sits below the input, directly above
+its indented illustration when open. For repeated inputs, also pass a unique
+`instance` per row. Do not register a guide until its image is ready to publish.
 
 Publish an optional 800 x 600 `public/designs/<slug>/worn.webp` to show the
 splint on a hand above the New Job form. Without it, the form still shows
