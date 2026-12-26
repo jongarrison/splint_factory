@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveMeasurementGuide } from './measurement-guides';
 import flex2 from './infinity-flex-2/definition.json';
+import extend2 from './infinity-extend-2/definition.json';
 
 test('switches the guide for the same Infinity field from P1 to P2 for DIP instructions', () => {
   const pip = { id: 'p1-mid-circumference', alt: 'Tape around the middle of P1.' };
@@ -38,5 +39,16 @@ test('Flex 2 switches each field from its default PIP guide to its DIP guide', (
     assert.equal(resolveMeasurementGuide(choices, {})?.id, pip);
     assert.equal(resolveMeasurementGuide(choices, { show_dip_directions: false })?.id, pip);
     assert.equal(resolveMeasurementGuide(choices, { show_dip_directions: true })?.id, dip);
+  }
+});
+
+test('Extend 2 reuses the Flex 2 measuring technique in both modes', () => {
+  for (const field of Object.keys(flex2.measurementGuides) as (keyof typeof flex2.measurementGuides)[]) {
+    for (const checked of [false, true]) {
+      const values = { show_dip_directions: checked };
+      const expected = resolveMeasurementGuide(flex2.measurementGuides[field], values);
+      assert.ok(expected, field);
+      assert.equal(resolveMeasurementGuide(extend2.measurementGuides[field], values)?.id, expected.id, field);
+    }
   }
 });

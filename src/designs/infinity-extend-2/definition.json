@@ -30,6 +30,32 @@
     { "InputName": "distal_band_width_augmentation_mm", "InputDescription": "Distal band width adjustment (mm)", "InputType": "Float", "NumberMin": -2, "NumberMax": 3, "NumberDefault": 0,
       "ui": { "collapsedGroup": "Additional Adjustments" } }
   ],
+  "measurementGuides": {
+    "root_circumference_mm": [
+      { "id": "p1-mid-circumference", "alt": "Tape halfway between the MCP and PIP joints.", "when": { "field": "show_dip_directions", "checked": false } },
+      { "id": "p2-mid-circumference", "alt": "Tape halfway between the PIP and DIP joints.", "when": { "field": "show_dip_directions", "checked": true } }
+    ],
+    "mid_circumference_mm": [
+      { "id": "pip-circumference", "alt": "Tape wrapped around the PIP joint.", "when": { "field": "show_dip_directions", "checked": false } },
+      { "id": "dip-circumference", "alt": "Tape wrapped around the DIP joint.", "when": { "field": "show_dip_directions", "checked": true } }
+    ],
+    "tip_circumference_mm": [
+      { "id": "p2-mid-circumference", "alt": "Tape halfway between the PIP and DIP joints.", "when": { "field": "show_dip_directions", "checked": false } },
+      { "id": "p3-mid-circumference", "alt": "Tape halfway between the DIP joint and fingertip.", "when": { "field": "show_dip_directions", "checked": true } }
+    ],
+    "proximal_phalanx_length_mm": [
+      { "id": "p1-length", "alt": "Straight measurement from the MCP joint center to the PIP joint center.", "when": { "field": "show_dip_directions", "checked": false } },
+      { "id": "p2-length", "alt": "Straight measurement from the PIP joint center to the DIP joint center.", "when": { "field": "show_dip_directions", "checked": true } }
+    ],
+    "distal_phalanx_length_mm": [
+      { "id": "p2-length", "alt": "Straight measurement from the PIP joint center to the DIP joint center.", "when": { "field": "show_dip_directions", "checked": false } },
+      { "id": "p3-length", "alt": "Straight measurement from the DIP joint center to the fingertip.", "when": { "field": "show_dip_directions", "checked": true } }
+    ],
+    "flexion_degrees": [
+      { "id": "pip-flexion-angle", "alt": "Positive PIP flexion measured from a dashed straight continuation of P1 to the centerline of P2.", "when": { "field": "show_dip_directions", "checked": false } },
+      { "id": "dip-flexion-angle", "alt": "Positive DIP flexion measured from a dashed straight continuation of P2 to the centerline of P3.", "when": { "field": "show_dip_directions", "checked": true } }
+    ]
+  },
   "inputSchema": {
     "type": "object",
     "additionalProperties": false,
