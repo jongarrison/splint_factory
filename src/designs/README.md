@@ -84,6 +84,35 @@ Optional Markdown file rendered at `/designs/<slug>/clinical-guide`. Uses GitHub
 
 ---
 
+## Field measurement guides
+
+Optional `measurementGuides` in `definition.json` maps field keys to guide
+choices. The first matching `when` checkbox condition wins; a choice without
+`when` is the fallback. Omit the fallback if the field should have no guide in
+other modes.
+
+```json
+{
+  "measurementGuides": {
+    "root_circumference_mm": [
+      { "id": "p1-mid-circumference", "alt": "Tape around the midpoint of the proximal phalanx." },
+      { "id": "p2-mid-circumference", "alt": "Tape around the midpoint of the middle phalanx.",
+        "when": { "field": "show_dip_directions", "checked": true } }
+    ]
+  }
+}
+```
+
+Each ID refers to a shared 800 x 600 WebP in `public/designs/measurement-guides/`.
+The generic form uses the parameter's `InputName`. A custom form can render
+`FieldMeasurementGuide` next to its input, using the mapped key and field
+label. For repeated inputs, also pass a unique `instance` per row. Do not
+register a guide until its image is ready to publish.
+
+Publish an optional 800 x 600 `public/designs/<slug>/worn.webp` to show the
+splint on a hand above the New Job form. Without it, the form still shows
+the existing `measurement.png` if present.
+
 ## Hints (hints.ts)
 
 Hints are pure TypeScript functions evaluated in the browser on field blur. They take the current form values and return zero or more `DesignHint` objects. Each hint targets a specific `InputName` — the message appears inline below that field.

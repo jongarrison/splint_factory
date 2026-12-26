@@ -16,6 +16,7 @@ for (const { slug, definition } of designEntries as Array<{ slug: string; defini
     slug,
     hasPreviewImage: existsSync(join(publicDesignsDir, slug, 'preview.png')),
     hasMeasurementImage: existsSync(join(publicDesignsDir, slug, 'measurement.png')),
+    hasWornOverview: existsSync(join(publicDesignsDir, slug, 'worn.webp')),
     hasCustomForm: false,
     hasClinicalGuide: existsSync(join(srcDesignsDir, slug, 'clinical-guide.md')),
     category: definition.category ?? 'splint',

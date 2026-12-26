@@ -1,4 +1,5 @@
 import type { InputParameter } from '@/types/design-input-parameter';
+import type { MeasurementGuides } from './measurement-guides';
 
 export interface DesignDefinition {
   id: string;
@@ -7,6 +8,7 @@ export interface DesignDefinition {
   shortDescription: string | null;
   isActive: boolean;
   inputParameters: InputParameter[];
+  measurementGuides?: MeasurementGuides;
   // Optional JSON Schema for designs whose payload cannot be represented by inputParameters.
   inputSchema?: Record<string, unknown>;
   // 'splint' (default) = main design-menu grid. 'tool' = Tools section + quick-run flow.
@@ -41,6 +43,7 @@ export interface DesignRegistryEntry extends DesignDefinition {
   slug: DesignSlug;
   hasPreviewImage: boolean;
   hasMeasurementImage: boolean;
+  hasWornOverview: boolean;
   hasCustomForm: boolean;
   // True when a clinical-guide.md file lives alongside definition.json.
   // Controls the "Clinical Guide & User Instructions" link in the UI.

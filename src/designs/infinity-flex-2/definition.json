@@ -9,10 +9,10 @@
   "inputParameters": [
     { "InputName": "show_dip_directions", "InputDescription": "Show DIP directions", "InputType": "Boolean" },
     { "InputName": "root_circumference_mm", "InputDescription": "1. P1 circumference (mm) at the midpoint of the proximal phalanx.", "InputType": "Float", "NumberMin": 25, "NumberMax": 120,
-      "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "1. P2 circumference (mm) at the midpoint of the proximal phalanx." } } },
+      "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "1. P2 circumference (mm) at the midpoint of the middle phalanx." } } },
     { "InputName": "mid_circumference_mm", "InputDescription": "2. PIP circumference (mm)", "InputType": "Float", "NumberMin": 25, "NumberMax": 120,
       "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "2. DIP circumference (mm)" } } },
-    { "InputName": "tip_circumference_mm", "InputDescription": "3. P2 circumference (mm) at the midpoint of the distal phalanx.", "InputType": "Float", "NumberMin": 25, "NumberMax": 120,
+    { "InputName": "tip_circumference_mm", "InputDescription": "3. P2 circumference (mm) at the midpoint of the middle phalanx.", "InputType": "Float", "NumberMin": 25, "NumberMax": 120,
       "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "3. P3 circumference (mm) at the midpoint of the distal phalanx." } } },
     { "InputName": "proximal_phalanx_length_mm", "InputDescription": "4. Full P1 length (mm)", "InputType": "Float", "NumberMin": 0.01,
       "ui": { "alternateLabel": { "when": { "field": "show_dip_directions", "checked": true }, "text": "4. Full P2 length (mm)" } } },
@@ -30,6 +30,50 @@
     { "InputName": "distal_band_width_augmentation_mm", "InputDescription": "Distal band width adjustment (mm)", "InputType": "Float", "NumberMin": -2, "NumberMax": 3, "NumberDefault": 0,
       "ui": { "collapsedGroup": "Additional Adjustments" } }
   ],
+  "measurementGuides": {
+    "tip_circumference_mm": [
+      {
+        "id": "p2-mid-circumference",
+        "alt": "Measuring tape wrapped around the index finger halfway between the PIP and DIP joints.",
+        "when": { "field": "show_dip_directions", "checked": false }
+      }
+    ],
+    "proximal_phalanx_length_mm": [
+      {
+        "id": "p1-length",
+        "alt": "Straight measurement from the center of the MCP joint to the center of the PIP joint.",
+        "when": { "field": "show_dip_directions", "checked": false }
+      }
+    ],
+    "distal_phalanx_length_mm": [
+      {
+        "id": "p2-length",
+        "alt": "Straight measurement from the center of the PIP joint to the center of the DIP joint.",
+        "when": { "field": "show_dip_directions", "checked": false }
+      }
+    ],
+    "flexion_degrees": [
+      {
+        "id": "pip-flexion-angle",
+        "alt": "Side view of PIP flexion. The angle arc runs from a dashed straight continuation of P1 to the centerline of P2.",
+        "when": { "field": "show_dip_directions", "checked": false }
+      }
+    ],
+    "mid_circumference_mm": [
+      {
+        "id": "pip-circumference",
+        "alt": "Measuring tape wrapped around the index finger at the PIP joint.",
+        "when": { "field": "show_dip_directions", "checked": false }
+      }
+    ],
+    "root_circumference_mm": [
+      {
+        "id": "p1-mid-circumference",
+        "alt": "Measuring tape wrapped around the index finger halfway between the MCP and PIP joints.",
+        "when": { "field": "show_dip_directions", "checked": false }
+      }
+    ]
+  },
   "inputSchema": {
     "type": "object",
     "additionalProperties": false,

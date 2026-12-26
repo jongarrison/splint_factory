@@ -5,9 +5,13 @@
 
 export type InputType = 'Float' | 'Integer' | 'Text' | 'Boolean';
 
-interface CheckboxCondition {
+export interface CheckboxCondition {
   field: string;
   checked: boolean;
+}
+
+export function matchesCheckbox(rule: CheckboxCondition | undefined, values: Record<string, unknown>) {
+  return !rule || (values[rule.field] === true) === rule.checked;
 }
 
 export interface InputFieldUI {

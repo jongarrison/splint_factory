@@ -7,12 +7,14 @@ import Link from 'next/link';
 import Image from 'next/image';
 import Header from '@/components/navigation/Header';
 import ValidationSummary from '@/components/forms/ValidationSummary';
+import { FieldMeasurementGuide, MeasurementGuideProvider } from '@/components/forms/MeasurementGuides';
 import { useFormValidation, fieldErrorClass, type FieldErrors } from '@/lib/formValidation';
 import { getDesignHintsFn } from '@/designs/hints-registry';
 import { getDesignCustomForm } from '@/designs/custom-form-registry';
 import { extendBandDefaults, getExtendBandPositionErrors, hasAdjustableBandPositions } from '@/designs/extend-band-positions';
 import type { DesignHint } from '@/designs/types';
-import type { InputParameter } from '@/types/design-input-parameter';
+import { resolveMeasurementGuide, type MeasurementGuides } from '@/designs/measurement-guides';
+import { matchesCheckbox, type InputParameter } from '@/types/design-input-parameter';
 import { trackEvent } from '@/lib/analytics';
 
 interface Design {
@@ -22,11 +24,9 @@ interface Design {
   slug: string;
   inputParameters: InputParameter[];
   hasMeasurementImage: boolean;
+  hasWornOverview: boolean;
   hasClinicalGuide: boolean;
-}
-
-function matchesCheckbox(rule: { field: string; checked: boolean } | undefined, values: Record<string, unknown>) {
-  return !rule || (values[rule.field] === true) === rule.checked;
+  measurementGuides?: MeasurementGuides;
 }
 
 function CreateGeometryJobPage() {
@@ -411,7 +411,9 @@ function CreateGeometryJobPage() {
           <div className="mb-6 card shadow" data-testid="measurement-guide-card">
             <div className="card-body">
               <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                <h2 className="text-lg font-medium text-primary">Measurement Guide</h2>
+                <h2 className="text-lg font-medium text-primary">
+                  {selectedDesign.hasWornOverview ? 'Splint overview' : 'Measurement Guide'}
+                </h2>
                 {selectedDesign.hasClinicalGuide && (
                   <a
                     href={`/designs/${selectedDesign.slug}/clinical-guide`}
@@ -434,12 +436,15 @@ function CreateGeometryJobPage() {
               </div>
               <div className="flex justify-center">
                 <div className="relative w-full max-w-3xl">
-                  {selectedDesign.hasMeasurementImage ? (
+                  {selectedDesign.hasWornOverview || selectedDesign.hasMeasurementImage ? (
                     <Image
-                      src={`/designs/${selectedDesign.slug}/measurement.png`}
-                      alt={`${selectedDesign.name} measurement guide`}
+                      src={`/designs/${selectedDesign.slug}/${selectedDesign.hasWornOverview ? 'worn.webp' : 'measurement.png'}`}
+                      alt={selectedDesign.hasWornOverview
+                        ? `${selectedDesign.name} worn on a finger`
+                        : `${selectedDesign.name} measurement guide`}
                       width={800}
                       height={600}
+                      unoptimized={selectedDesign.hasWornOverview}
                       className="rounded-lg"
                       style={{ width: '100%', height: 'auto' }}
                       unoptimized
@@ -505,6 +510,15 @@ function CreateGeometryJobPage() {
               />
             </div>
 
+            <MeasurementGuideProvider
+              key={selectedDesign?.id}
+              guides={selectedDesign?.measurementGuides}
+              values={parameterValues}
+              fields={CustomFormComp ? undefined : parameterSchema
+                .filter(param => isActive(param) && !(disableInfinityFlexSlit && param.InputName === 'include_slit'))
+                .map(param => param.InputName)}
+            >
+            {allGuidesOpen => <>
             {selectedDesign && CustomFormComp && (
               <CustomFormComp
                 value={parameterValues}
@@ -543,11 +557,12 @@ function CreateGeometryJobPage() {
                     const hasBandDefault = Object.hasOwn(bandDefaults, param.InputName);
                     return (
                     <div key={param.InputName} className={hasBandDefault && !param.ui?.collapsedGroup ? 'ps-3' : undefined}>
-                      {param.InputType !== 'Boolean' && (
+                      <FieldMeasurementGuide field={inactive ? undefined : param.InputName} label={label}
+                        heading={param.InputType !== 'Boolean' && (
                         <label htmlFor={param.InputName} className="block text-sm font-medium text-secondary">
                           {label}{!inactive && ' *'}
                         </label>
-                      )}
+                      )}>
                       {param.InputType === 'Float' ? (
                         <input
                           type="number"
@@ -660,6 +675,7 @@ function CreateGeometryJobPage() {
                             : ''}
                         </p>
                       )}
+                      </FieldMeasurementGuide>
                     </div>
                     );
                     };
@@ -667,7 +683,10 @@ function CreateGeometryJobPage() {
                       {ungrouped.map(renderParameter)}
                       {Array.from(groups, ([title, fields]) => (
                         <details key={`${selectedDesign.id}:${title}`}
-                          open={fields.some(param => !!validation.errors[param.InputName]) || undefined}
+                          open={fields.some(param => !!validation.errors[param.InputName] ||
+                            (allGuidesOpen && isActive(param) && resolveMeasurementGuide(
+                              selectedDesign.measurementGuides?.[param.InputName], parameterValues,
+                            ))) || undefined}
                           className="border-t border-[var(--border)] pt-3">
                           <summary className="cursor-pointer text-sm font-medium text-secondary">{title}</summary>
                           <div className="mt-3 grid grid-cols-1 gap-4">{fields.map(renderParameter)}</div>
@@ -678,6 +697,8 @@ function CreateGeometryJobPage() {
                 </div>
               </div>
             )}
+            </>}
+            </MeasurementGuideProvider>
 
             <ValidationSummary
               errors={validation.errors}

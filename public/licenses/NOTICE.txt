@@ -1,0 +1,5 @@
+The measurement-guide button uses the tape-measure icon from Pictogrammers
+Material Design Icons:
+https://pictogrammers.com/library/mdi/icon/tape-measure/
+
+Licensed under Apache License 2.0; see apache-2.0.txt.

@@ -50,10 +50,11 @@ export async function GET(request: NextRequest) {
         isActive: d.isActive,
         hasPreviewImage: d.hasPreviewImage,
         hasMeasurementImage: d.hasMeasurementImage,
+        hasWornOverview: d.hasWornOverview,
         hasCustomForm: d.hasCustomForm,
         hasClinicalGuide: d.hasClinicalGuide,
         category: d.category,
-        ...(includeSchema ? { inputParameters: d.inputParameters } : {}),
+        ...(includeSchema ? { inputParameters: d.inputParameters, measurementGuides: d.measurementGuides } : {}),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
 
