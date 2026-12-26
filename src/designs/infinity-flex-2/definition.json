@@ -36,6 +36,11 @@
         "id": "p2-mid-circumference",
         "alt": "Measuring tape wrapped around the index finger halfway between the PIP and DIP joints.",
         "when": { "field": "show_dip_directions", "checked": false }
+      },
+      {
+        "id": "p3-mid-circumference",
+        "alt": "Measuring tape wrapped around the index finger halfway between the DIP joint and fingertip.",
+        "when": { "field": "show_dip_directions", "checked": true }
       }
     ],
     "proximal_phalanx_length_mm": [
@@ -43,6 +48,11 @@
         "id": "p1-length",
         "alt": "Straight measurement from the center of the MCP joint to the center of the PIP joint.",
         "when": { "field": "show_dip_directions", "checked": false }
+      },
+      {
+        "id": "p2-length",
+        "alt": "Straight measurement from the center of the PIP joint to the center of the DIP joint.",
+        "when": { "field": "show_dip_directions", "checked": true }
       }
     ],
     "distal_phalanx_length_mm": [
@@ -50,6 +60,11 @@
         "id": "p2-length",
         "alt": "Straight measurement from the center of the PIP joint to the center of the DIP joint.",
         "when": { "field": "show_dip_directions", "checked": false }
+      },
+      {
+        "id": "p3-length",
+        "alt": "Straight measurement from the center of the DIP joint to the fingertip.",
+        "when": { "field": "show_dip_directions", "checked": true }
       }
     ],
     "flexion_degrees": [
@@ -57,6 +72,11 @@
         "id": "pip-flexion-angle",
         "alt": "Side view of PIP flexion. The angle arc runs from a dashed straight continuation of P1 to the centerline of P2.",
         "when": { "field": "show_dip_directions", "checked": false }
+      },
+      {
+        "id": "dip-flexion-angle",
+        "alt": "Side view of DIP flexion. The angle arc runs from a dashed straight continuation of P2 to the centerline of P3.",
+        "when": { "field": "show_dip_directions", "checked": true }
       }
     ],
     "mid_circumference_mm": [
@@ -64,6 +84,11 @@
         "id": "pip-circumference",
         "alt": "Measuring tape wrapped around the index finger at the PIP joint.",
         "when": { "field": "show_dip_directions", "checked": false }
+      },
+      {
+        "id": "dip-circumference",
+        "alt": "Measuring tape wrapped around the index finger at the DIP joint.",
+        "when": { "field": "show_dip_directions", "checked": true }
       }
     ],
     "root_circumference_mm": [
@@ -71,6 +96,11 @@
         "id": "p1-mid-circumference",
         "alt": "Measuring tape wrapped around the index finger halfway between the MCP and PIP joints.",
         "when": { "field": "show_dip_directions", "checked": false }
+      },
+      {
+        "id": "p2-mid-circumference",
+        "alt": "Measuring tape wrapped around the index finger halfway between the PIP and DIP joints.",
+        "when": { "field": "show_dip_directions", "checked": true }
       }
     ]
   },

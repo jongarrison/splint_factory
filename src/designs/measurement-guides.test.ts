@@ -25,27 +25,18 @@ test('allows more than one conditional guide without showing an irrelevant fallb
   assert.equal(resolveMeasurementGuide(choices, {}), undefined);
 });
 
-test('Flex 2 does not display its P1 image in DIP mode before a P2 guide is available', () => {
-  const choices = flex2.measurementGuides.root_circumference_mm;
-  assert.equal(resolveMeasurementGuide(choices, {})?.id, 'p1-mid-circumference');
-  assert.equal(resolveMeasurementGuide(choices, { show_dip_directions: true }), undefined);
-});
-
-test('Flex 2 only shows the PIP circumference diagram in PIP mode', () => {
-  const choices = flex2.measurementGuides.mid_circumference_mm;
-  assert.equal(resolveMeasurementGuide(choices, {})?.id, 'pip-circumference');
-  assert.equal(resolveMeasurementGuide(choices, { show_dip_directions: true }), undefined);
-});
-
-test('Flex 2 maps the new diagrams to their PIP fields and hides them in DIP mode', () => {
+test('Flex 2 switches each field from its default PIP guide to its DIP guide', () => {
   const guides = flex2.measurementGuides;
-  for (const [choices, id] of [
-    [guides.tip_circumference_mm, 'p2-mid-circumference'],
-    [guides.proximal_phalanx_length_mm, 'p1-length'],
-    [guides.distal_phalanx_length_mm, 'p2-length'],
-    [guides.flexion_degrees, 'pip-flexion-angle'],
+  for (const [choices, pip, dip] of [
+    [guides.root_circumference_mm, 'p1-mid-circumference', 'p2-mid-circumference'],
+    [guides.mid_circumference_mm, 'pip-circumference', 'dip-circumference'],
+    [guides.tip_circumference_mm, 'p2-mid-circumference', 'p3-mid-circumference'],
+    [guides.proximal_phalanx_length_mm, 'p1-length', 'p2-length'],
+    [guides.distal_phalanx_length_mm, 'p2-length', 'p3-length'],
+    [guides.flexion_degrees, 'pip-flexion-angle', 'dip-flexion-angle'],
   ] as const) {
-    assert.equal(resolveMeasurementGuide(choices, {})?.id, id);
-    assert.equal(resolveMeasurementGuide(choices, { show_dip_directions: true }), undefined);
+    assert.equal(resolveMeasurementGuide(choices, {})?.id, pip);
+    assert.equal(resolveMeasurementGuide(choices, { show_dip_directions: false })?.id, pip);
+    assert.equal(resolveMeasurementGuide(choices, { show_dip_directions: true })?.id, dip);
   }
 });
