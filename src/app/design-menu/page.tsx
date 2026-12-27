@@ -28,13 +28,12 @@ function DesignCardBody({
   design: Design;
   onClinicalGuideClick: (e: React.MouseEvent) => void;
 }) {
-  const previewSlug = design.slug === 'infinity-flex-2-batch' ? 'infinity-flex-2' : design.slug;
   return (
     <>
       <div className="aspect-[4/3] relative bg-surface-secondary">
-        {design.hasPreviewImage || previewSlug !== design.slug ? (
+        {design.hasPreviewImage ? (
           <Image
-            src={`/designs/${previewSlug}/preview.png`}
+            src={`/designs/${design.slug}/preview.png`}
             alt={design.name}
             fill
             className="object-cover"
