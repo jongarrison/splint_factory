@@ -1,6 +1,7 @@
 import Ajv, { type ErrorObject, type ValidateFunction } from 'ajv';
 import type { DesignDefinition } from './types';
 import { getExtendBandPositionErrors, hasAdjustableBandPositions } from './extend-band-positions';
+import flex2Definition from './infinity-flex-2/definition.json';
 
 const ajv = new Ajv({ allErrors: true, strict: false });
 const nestedValidators = new Map<string, ValidateFunction>();
@@ -82,6 +83,16 @@ export function validateDesignInput(design: DesignDefinition, inputData: unknown
 
   if (!validate(inputData)) {
     throw new Error((validate.errors ?? []).map(formatSchemaError).join('; '));
+  }
+  if (design.id === 'infinity-flex-2-batch') {
+    const { splints } = inputData as { splints: { label: string; inputs: unknown }[] };
+    splints.forEach(({ label, inputs }, index) => {
+      try {
+        validateDesignInput(flex2Definition as DesignDefinition, inputs);
+      } catch (error) {
+        throw new Error(`Splint ${index + 1} (${label}): ${error instanceof Error ? error.message : String(error)}`);
+      }
+    });
   }
   if (hasAdjustableBandPositions(design.id)) {
     const errors = Object.values(getExtendBandPositionErrors(inputData as Record<string, unknown>));

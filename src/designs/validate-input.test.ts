@@ -5,6 +5,7 @@ import Ajv from 'ajv';
 import designDefinitionSchema from './design-definition.schema.json';
 import infinityExtend2Definition from './infinity-extend-2/definition.json';
 import infinityExtendContracture2Definition from './infinity-extend-contracture-2/definition.json';
+import flex2BatchDefinition from './infinity-flex-2-batch/definition.json';
 import infinityFlex2Definition from './infinity-flex-2/definition.json';
 import infinityFlexDefinition from './infinity-flex/definition.json';
 import relativeMotionDefinition from './relative-motion/definition.json';
@@ -137,6 +138,26 @@ test('Flex2 accepts a midpoint span or full lengths and rejects mixed, partial, 
   assert.throws(() => validateDesignInput(design, { ...base, proximal_phalanx_length_mm: 36 }), /oneOf/);
   assert.throws(() => validateDesignInput(design, { ...base, proximal_inter_phalanx_distance_mm: 18, distal_inter_phalanx_distance_mm: 22 }), /unexpected parameter/);
   assert.throws(() => validateDesignInput(design, { ...split, split_inter_phalanx_distance: true }), /unexpected parameter/);
+});
+
+test('Flex 2 batch validates each member and allows duplicate labels', () => {
+  const design = flex2BatchDefinition as DesignDefinition;
+  const inputs = {
+    root_circumference_mm: 50, mid_circumference_mm: 50, tip_circumference_mm: 45,
+    proximal_phalanx_length_mm: 42, distal_phalanx_length_mm: 25,
+    flexion_degrees: 10, show_dip_directions: true, include_slit: false,
+  };
+  const member = { label: 'R-IF', inputs };
+  validateDesignInput(design, { splints: Array(18).fill(member) });
+  for (const count of [1, 19]) {
+    assert.throws(() => validateDesignInput(design, { splints: Array(count).fill(member) }), /splints/);
+  }
+  for (const label of ['', 'ABCDE', '----', 'é']) {
+    assert.throws(() => validateDesignInput(design, { splints: [member, { ...member, label }] }), /label/);
+  }
+  assert.throws(() => validateDesignInput(design, { splints: [member, {
+    ...member, inputs: { ...inputs, joint_to_tip_band_middle_mm: 25 },
+  }] }), /Splint 2 \(R-IF\): Distal band position/);
 });
 
 test('Extend 2 and Contracture 2 accept full lengths or a legacy midpoint span', () => {

@@ -1,0 +1,31 @@
+{
+  "$schema": "../design-definition.schema.json",
+  "id": "infinity-flex-2-batch",
+  "name": "Infinity Flex 2 Batch",
+  "algorithmName": "InfinityFlex2",
+  "generatorVersion": "2",
+  "shortDescription": "Create 2 to 18 individually fitted Infinity Flex 2 splints in one print job.",
+  "isActive": true,
+  "inputParameters": [],
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["splints"],
+    "properties": {
+      "splints": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 18,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "inputs"],
+          "properties": {
+            "label": { "type": "string", "pattern": "^(?=.*[A-Z0-9])[A-Z0-9-]{1,4}$" },
+            "inputs": { "type": "object" }
+          }
+        }
+      }
+    }
+  }
+}

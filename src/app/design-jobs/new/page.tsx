@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense, type SetStateAction } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -16,6 +16,12 @@ import type { DesignHint } from '@/designs/types';
 import { resolveMeasurementGuide, type MeasurementGuides } from '@/designs/measurement-guides';
 import { matchesCheckbox, type InputParameter } from '@/types/design-input-parameter';
 import { trackEvent } from '@/lib/analytics';
+import flex2Definition from '@/designs/infinity-flex-2/definition.json';
+
+const batchSlug = 'infinity-flex-2-batch';
+const batchLabelPattern = /^(?=.*[A-Z0-9])[A-Z0-9-]{1,4}$/;
+type BatchDraft = { label: string; hand?: string; finger?: string; inputs: Record<string, any> };
+const blankSplint = (): BatchDraft => ({ label: '', inputs: {} });
 
 interface Design {
   id: string;
@@ -41,27 +47,44 @@ function CreateGeometryJobPage() {
   const [geometries, setGeometries] = useState<Design[]>([]);
   const [selectedDesign, setSelectedDesign] = useState<Design | null>(null);
   const [parameterSchema, setParameterSchema] = useState<InputParameter[]>([]);
-  const [draftValues, setParameterValues] = useState<Record<string, any>>({});
+  const [singleDraft, setSingleDraft] = useState<Record<string, any>>({});
+  const [batch, setBatch] = useState<BatchDraft[]>(() => [blankSplint(), blankSplint()]);
+  const [batchIndex, setBatchIndex] = useState(0);
+  const isBatch = selectedDesign?.slug === batchSlug;
+  const designSlug = isBatch ? 'infinity-flex-2' : selectedDesign?.slug;
+  const measurementGuides: MeasurementGuides | undefined = isBatch ? flex2Definition.measurementGuides : selectedDesign?.measurementGuides;
+  const overviewDesign = isBatch ? geometries.find(design => design.slug === designSlug) ?? selectedDesign : selectedDesign;
+  const draftValues = isBatch ? batch[batchIndex].inputs : singleDraft;
+  const setParameterValues = (update: SetStateAction<Record<string, any>>) => {
+    if (!isBatch) return setSingleDraft(update);
+    setBatch(previous => previous.map((splint, index) => index === batchIndex
+      ? { ...splint, inputs: typeof update === 'function' ? update(splint.inputs) : update }
+      : splint));
+  };
   const bandDefaults: Record<string, { source: string; fraction: number }> =
-    hasAdjustableBandPositions(selectedDesign?.slug) ? extendBandDefaults : {};
-  const parameterValues = { ...draftValues };
-  for (const param of parameterSchema) {
-    if ((param.InputType === 'Float' || param.InputType === 'Integer') &&
-        param.NumberDefault !== undefined && parameterValues[param.InputName] === undefined) {
-      parameterValues[param.InputName] = param.NumberDefault;
+    hasAdjustableBandPositions(designSlug) ? extendBandDefaults : {};
+  const withDefaults = (draft: Record<string, any>) => {
+    const values = { ...draft };
+    for (const param of parameterSchema) {
+      if ((param.InputType === 'Float' || param.InputType === 'Integer') &&
+          param.NumberDefault !== undefined && values[param.InputName] === undefined) {
+        values[param.InputName] = param.NumberDefault;
+      }
     }
-  }
-  for (const [field, { source, fraction }] of Object.entries(bandDefaults)) {
-    const length = Number(draftValues[source]);
-    if (draftValues[field] === undefined && Number.isFinite(length) && length > 0) {
-      parameterValues[field] = Number((length * (selectedDesign?.slug === 'infinity-flex-2' ? 0.5 : fraction)).toPrecision(12));
+    for (const [field, { source, fraction }] of Object.entries(bandDefaults)) {
+      const length = Number(draft[source]);
+      if (draft[field] === undefined && Number.isFinite(length) && length > 0) {
+        values[field] = Number((length * (designSlug === 'infinity-flex-2' ? 0.5 : fraction)).toPrecision(12));
+      }
     }
-  }
+    return values;
+  };
+  const parameterValues = withDefaults(draftValues);
   const isActive = (param: InputParameter, values = parameterValues) =>
     matchesCheckbox(param.ui?.visibleWhen, values) && matchesCheckbox(param.ui?.enabledWhen, values);
-  const getLabel = (param: InputParameter) => {
+  const getLabel = (param: InputParameter, values = parameterValues) => {
     const alternate = param.ui?.alternateLabel;
-    return alternate && matchesCheckbox(alternate.when, parameterValues) ? alternate.text : param.InputDescription;
+    return alternate && matchesCheckbox(alternate.when, values) ? alternate.text : param.InputDescription;
   };
   const [jobLabel, setJobLabel] = useState('');
   const [loading, setLoading] = useState(true);
@@ -135,7 +158,7 @@ function CreateGeometryJobPage() {
       
       if (design) {
         setSelectedDesign(design);
-        setParameterSchema(design.inputParameters);
+        setParameterSchema(design.slug === batchSlug ? flex2Definition.inputParameters as InputParameter[] : design.inputParameters);
         
         // Parse and set parameter values from template
         const templateParams = JSON.parse(templateJob.inputParameters);
@@ -145,7 +168,12 @@ function CreateGeometryJobPage() {
             templateParams[param.InputName] = Object.hasOwn(templateParams, source);
           }
         }
-        setParameterValues(templateParams);
+        if (design.slug === batchSlug) {
+          setBatch(templateParams.splints);
+          setBatchIndex(0);
+        } else {
+          setSingleDraft(templateParams);
+        }
         if (refitId) setJobLabel(templateJob.jobLabel || '');
       }
     } catch (err) {
@@ -181,6 +209,8 @@ function CreateGeometryJobPage() {
     setSelectedDesign(design || null);
     setActiveHints([]);
     setCustomFormValid(false);
+    setBatch([blankSplint(), blankSplint()]);
+    setBatchIndex(0);
     
     if (design) {
       trackEvent('design_selected', {
@@ -189,7 +219,7 @@ function CreateGeometryJobPage() {
         design_slug: design.slug,
       });
 
-      const schema = design.inputParameters;
+      const schema = design.slug === batchSlug ? flex2Definition.inputParameters as InputParameter[] : design.inputParameters;
       setParameterSchema(schema);
       
       // Initialize parameter values as empty (no defaults)
@@ -199,10 +229,10 @@ function CreateGeometryJobPage() {
           ((param.InputType === 'Float' || param.InputType === 'Integer') && param.NumberDefault !== undefined)) return;
         initialValues[param.InputName] = param.InputType === 'Boolean' ? false : '';
         });
-        setParameterValues(initialValues);
+        setSingleDraft(initialValues);
     } else {
       setParameterSchema([]);
-      setParameterValues({});
+      setSingleDraft({});
     }
   };
 
@@ -224,12 +254,12 @@ function CreateGeometryJobPage() {
   // Build a map of all parameter errors at once (first error per field wins).
   // Returning the full map lets the validation hook scroll/highlight everything
   // that needs attention rather than only the first failure.
-  const collectParameterErrors = (): FieldErrors => {
+  const collectParameterErrors = (values = parameterValues): FieldErrors => {
     const errors: FieldErrors = {};
     for (const param of parameterSchema) {
-      if (!isActive(param) || param.ui?.uiOnly) continue;
-      const value = parameterValues[param.InputName];
-      const label = getLabel(param) || param.InputName;
+      if (!isActive(param, values) || param.ui?.uiOnly) continue;
+      const value = values[param.InputName];
+      const label = getLabel(param, values) || param.InputName;
 
       if (param.InputType === 'Boolean') continue; // false is a valid value
 
@@ -265,11 +295,50 @@ function CreateGeometryJobPage() {
         }
       }
     }
-    if (hasAdjustableBandPositions(selectedDesign?.slug)) {
-      return { ...getExtendBandPositionErrors(parameterValues), ...errors };
+    if (hasAdjustableBandPositions(designSlug)) {
+      return { ...getExtendBandPositionErrors(values), ...errors };
     }
     return errors;
   };
+
+  const batchErrors = (splint: BatchDraft): FieldErrors => ({
+    ...(!batchLabelPattern.test(splint.label) ? { __label: 'Enter 1 to 4 letters, digits, or dashes, including at least one letter or digit.' } : {}),
+    ...collectParameterErrors(withDefaults(splint.inputs)),
+  });
+  const serializeParameters = (values: Record<string, any>) => Object.fromEntries(
+    parameterSchema.filter(param => isActive(param, values) && !param.ui?.uiOnly).map(param => {
+      const value = values[param.InputName];
+      return [param.InputName, param.InputType === 'Boolean' ? value === true
+        : param.InputType === 'Text' ? value : Number(value)];
+    }),
+  );
+  const navigateBatch = (index: number) => {
+    setBatchIndex(index);
+    setActiveHints([]);
+    validation.runValidation(() => ({}));
+    formCardRef.current?.scrollIntoView({ block: 'start' });
+  };
+  const updateBatchLabel = (field: 'hand' | 'finger' | 'label', value: string) => {
+    setBatch(previous => previous.map((splint, index) => {
+      if (index !== batchIndex) return splint;
+      const updated = { ...splint, [field]: value };
+      const oldSuggestion = splint.hand && splint.finger ? splint.hand + splint.finger : '';
+      if (field !== 'label' && (!splint.label || splint.label === oldSuggestion) && updated.hand && updated.finger) {
+        updated.label = updated.hand + updated.finger;
+      }
+      return updated;
+    }));
+    validation.clearError('__label');
+  };
+  const batchNavigation = () => (
+    <nav aria-label="Batch splint navigation" className="flex items-center justify-between gap-2">
+      <button type="button" className="btn-neutral px-3 py-2" disabled={batchIndex === 0}
+        onClick={() => navigateBatch(batchIndex - 1)}>Previous</button>
+      <span aria-live="polite" className="text-sm font-medium">{batchIndex + 1} of {batch.length}</span>
+      <button type="button" className="btn-neutral px-3 py-2" disabled={batchIndex === batch.length - 1}
+        onClick={() => navigateBatch(batchIndex + 1)}>Next</button>
+    </nav>
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -281,6 +350,14 @@ function CreateGeometryJobPage() {
       if (!selectedDesign) {
         errors.__design = 'Please select a design';
         return errors;
+      }
+      if (isBatch) {
+        const allErrors = batch.map(batchErrors);
+        const first = allErrors.findIndex(item => Object.keys(item).length > 0);
+        if (first < 0) return {};
+        setBatchIndex(first);
+        setActiveHints([]);
+        return allErrors[first];
       }
       return collectParameterErrors();
     });
@@ -306,13 +383,9 @@ function CreateGeometryJobPage() {
     let responseStatus = 0;
     
     try {
-      const submittedValues = !customForm && parameterSchema.some(param => param.ui)
-        ? Object.fromEntries(parameterSchema.filter(param => isActive(param) && !param.ui?.uiOnly).map(param => {
-            const value = parameterValues[param.InputName];
-            return [param.InputName, param.InputType === 'Boolean' ? value === true
-              : param.InputType === 'Text' ? value : Number(value)];
-          }))
-        : parameterValues;
+      const submittedValues = isBatch
+        ? { splints: batch.map(({ label, inputs }) => ({ label, inputs: serializeParameters(withDefaults(inputs)) })) }
+        : !customForm && parameterSchema.some(param => param.ui) ? serializeParameters(parameterValues) : parameterValues;
       const response = await fetch(refitId ? `/api/design-jobs/${refitId}/refit` : '/api/design-jobs', {
         method: refitId ? 'PATCH' : 'POST',
         headers: {
@@ -412,7 +485,7 @@ function CreateGeometryJobPage() {
             <div className="card-body">
               <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <h2 className="text-lg font-medium text-primary">
-                  {selectedDesign.hasWornOverview ? 'Splint overview' : 'Measurement Guide'}
+                  {overviewDesign?.hasWornOverview ? 'Splint overview' : 'Measurement Guide'}
                 </h2>
                 {selectedDesign.hasClinicalGuide && (
                   <a
@@ -436,15 +509,14 @@ function CreateGeometryJobPage() {
               </div>
               <div className="flex justify-center">
                 <div className="relative w-full max-w-3xl">
-                  {selectedDesign.hasWornOverview || selectedDesign.hasMeasurementImage ? (
+                  {overviewDesign && (overviewDesign.hasWornOverview || overviewDesign.hasMeasurementImage) ? (
                     <Image
-                      src={`/designs/${selectedDesign.slug}/${selectedDesign.hasWornOverview ? 'worn.webp' : 'measurement.png'}`}
-                      alt={selectedDesign.hasWornOverview
-                        ? `${selectedDesign.name} worn on a finger`
-                        : `${selectedDesign.name} measurement guide`}
+                      src={`/designs/${overviewDesign.slug}/${overviewDesign.hasWornOverview ? 'worn.webp' : 'measurement.png'}`}
+                      alt={overviewDesign.hasWornOverview
+                        ? `${overviewDesign.name} worn on a finger`
+                        : `${overviewDesign.name} measurement guide`}
                       width={800}
                       height={600}
-                      unoptimized={selectedDesign.hasWornOverview}
                       className="rounded-lg"
                       style={{ width: '100%', height: 'auto' }}
                       unoptimized
@@ -510,9 +582,48 @@ function CreateGeometryJobPage() {
               />
             </div>
 
+            {isBatch && (
+              <div className="space-y-3">
+                <label className="block text-sm font-medium">Number of splints
+                  <select className="form-input ms-2" value={batch.length} onChange={event => {
+                    const count = Number(event.target.value);
+                    if (batch.slice(count).some(splint => splint.label || splint.hand || splint.finger || Object.keys(splint.inputs).length) &&
+                        !window.confirm('Discard the splints beyond the new batch size?')) return;
+                    setBatch(previous => Array.from({ length: count }, (_, index) => previous[index] ?? blankSplint()));
+                    navigateBatch(Math.min(batchIndex, count - 1));
+                  }}>
+                    {Array.from({ length: 17 }, (_, index) => <option key={index + 2}>{index + 2}</option>)}
+                  </select>
+                </label>
+                {batchNavigation()}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <label className="text-sm">Hand
+                    <select className="form-input block w-full" value={batch[batchIndex].hand ?? ''}
+                      onChange={event => updateBatchLabel('hand', event.target.value)}>
+                      <option value="">Select hand</option><option value="L">Left</option><option value="R">Right</option>
+                    </select>
+                  </label>
+                  <label className="text-sm">Finger
+                    <select className="form-input block w-full" value={batch[batchIndex].finger ?? ''}
+                      onChange={event => updateBatchLabel('finger', event.target.value)}>
+                      <option value="">Select finger</option><option value="TH">Thumb</option><option value="IF">Index</option>
+                      <option value="MF">Middle</option><option value="RF">Ring</option><option value="SF">Small</option>
+                    </select>
+                  </label>
+                  <label className="text-sm">Splint label *
+                    <input className={`form-input block w-full ${fieldErrorClass(validation.errors.__label)}`}
+                      value={batch[batchIndex].label} maxLength={4} aria-invalid={!!validation.errors.__label}
+                      onChange={event => updateBatchLabel('label', event.target.value.toUpperCase())} />
+                  </label>
+                </div>
+                {batch.some(({ label }, index) => label && batch.findIndex(other => other.label === label) !== index) && (
+                  <p role="status" className="text-sm text-secondary">This batch has duplicate splint labels. You can still submit it.</p>
+                )}
+              </div>
+            )}
             <MeasurementGuideProvider
-              key={selectedDesign?.id}
-              guides={selectedDesign?.measurementGuides}
+              key={`${selectedDesign?.id}:${isBatch ? batchIndex : ''}`}
+              guides={measurementGuides}
               values={parameterValues}
               fields={CustomFormComp ? undefined : parameterSchema
                 .filter(param => isActive(param) && !(disableInfinityFlexSlit && param.InputName === 'include_slit'))
@@ -685,7 +796,7 @@ function CreateGeometryJobPage() {
                         <details key={`${selectedDesign.id}:${title}`}
                           open={fields.some(param => !!validation.errors[param.InputName] ||
                             (allGuidesOpen && isActive(param) && resolveMeasurementGuide(
-                              selectedDesign.measurementGuides?.[param.InputName], parameterValues,
+                              measurementGuides?.[param.InputName], parameterValues,
                             ))) || undefined}
                           className="border-t border-[var(--border)] pt-3">
                           <summary className="cursor-pointer text-sm font-medium text-secondary">{title}</summary>
@@ -699,6 +810,7 @@ function CreateGeometryJobPage() {
             )}
             </>}
             </MeasurementGuideProvider>
+            {isBatch && batchNavigation()}
 
             <ValidationSummary
               errors={validation.errors}
