@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { downloadViewerMesh } from '@/lib/viewer-mesh-download';
 
 // Check if WebGL is available on this device
 function checkWebGLSupport(): boolean {
@@ -73,7 +74,7 @@ function detectMeshFormat(
  * Simple, reusable STL viewer component using Three.js
  * 
  * Features:
- * - Loads and displays STL files
+ * - Loads STL and 3MF files, retrying transient download failures once
  * - Orbit controls (rotate, pan, zoom)
  * - Auto-centers and scales model
  * - Responsive sizing
@@ -165,13 +166,7 @@ export default function StlViewer({
 
       const loadModel = async () => {
         try {
-          const response = await fetch(url, { signal: abortController.signal });
-          if (!response.ok) {
-            throw new Error(`Failed to fetch model (${response.status})`);
-          }
-
-          const contentType = response.headers.get('content-type') || '';
-          const data = await response.arrayBuffer();
+          const { data, contentType } = await downloadViewerMesh(url, abortController.signal);
           const format = detectMeshFormat(url, fileName, contentType, data);
 
           let modelRoot: THREE.Object3D;
